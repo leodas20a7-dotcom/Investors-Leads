@@ -338,6 +338,10 @@ body {
   display: none;
 }
 
+.mobile-drawer-tabs {
+  display: none;
+}
+
 .filters-row {
   display: flex;
   flex-wrap: wrap;
@@ -1178,6 +1182,39 @@ tbody td {
   }
   .drawer-body {
     padding: 14px 16px 32px;
+  }
+  .drawer-followup-section {
+    display: none;
+  }
+  .mobile-drawer-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: var(--surface-alt);
+    padding: 4px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+  }
+  .drawer-tab {
+    border: none;
+    background: transparent;
+    padding: 9px 12px;
+    border-radius: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .drawer-tab.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: var(--shadow);
+  }
+  .drawer[data-mobile-tab="contact"] [data-tab-panel="profile"] {
+    display: none;
+  }
+  .drawer[data-mobile-tab="profile"] [data-tab-panel="contact"] {
+    display: none;
   }
   .log-form {
     flex-direction: column;

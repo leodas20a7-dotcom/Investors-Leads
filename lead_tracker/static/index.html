@@ -141,8 +141,14 @@
     </div>
 
     <div class="drawer-body">
+      <!-- Mobile Tabs (Contact Info / Firm Profile) -->
+      <div id="mobileDrawerTabs" class="mobile-drawer-tabs" role="tablist">
+        <button type="button" class="drawer-tab active" data-drawer-tab="contact" role="tab">Contact Info</button>
+        <button type="button" class="drawer-tab" data-drawer-tab="profile" role="tab">Firm Profile</button>
+      </div>
+
       <!-- Follow-Up Editor -->
-      <section class="drawer-section highlight-section">
+      <section class="drawer-section highlight-section drawer-followup-section">
         <h3>Follow-Up</h3>
         <div class="form-grid">
           <div class="form-group">
@@ -183,7 +189,7 @@
       </section>
 
       <!-- Quick Log -->
-      <section class="drawer-section">
+      <section class="drawer-section drawer-followup-section">
         <h3>Quick Log</h3>
         <div class="log-form">
           <select id="logActionType">
@@ -198,31 +204,31 @@
       </section>
 
       <!-- How to Reach Them (for no-email firms) -->
-      <section id="suggestedRouteSection" class="drawer-section route-callout hidden">
+      <section id="suggestedRouteSection" class="drawer-section route-callout hidden" data-tab-panel="contact">
         <h3>How to Reach Them</h3>
         <p id="suggestedRouteText" class="route-text"></p>
       </section>
 
       <!-- Contact Info -->
-      <section class="drawer-section">
+      <section class="drawer-section" data-tab-panel="contact">
         <h3>Contact Info</h3>
         <div id="drawerContactDetails" class="detail-grid"></div>
       </section>
 
       <!-- Other Contacts -->
-      <section class="drawer-section" id="siblingsSection">
+      <section class="drawer-section" id="siblingsSection" data-tab-panel="contact">
         <h3>Other Contacts Here</h3>
         <div id="drawerSiblings" class="siblings-list"></div>
       </section>
 
       <!-- Firm Profile -->
-      <section class="drawer-section">
+      <section class="drawer-section" data-tab-panel="profile">
         <h3>Firm Profile</h3>
         <div id="drawerInvestmentProfile" class="detail-grid"></div>
       </section>
 
       <!-- History -->
-      <section class="drawer-section">
+      <section class="drawer-section drawer-followup-section">
         <h3>History</h3>
         <div id="drawerLogs" class="timeline"></div>
       </section>

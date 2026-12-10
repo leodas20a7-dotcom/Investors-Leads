@@ -257,6 +257,7 @@ const els = {
   excludedTableBody: document.getElementById("excludedTableBody"),
   drawerBackdrop: document.getElementById("drawerBackdrop"),
   leadDrawer: document.getElementById("leadDrawer"),
+  mobileDrawerTabs: document.getElementById("mobileDrawerTabs"),
   closeDrawerBtn: document.getElementById("closeDrawerBtn"),
   drawerRecordId: document.getElementById("drawerRecordId"),
   drawerVerification: document.getElementById("drawerVerification"),
@@ -673,6 +674,7 @@ async function openLeadDrawer(recordId) {
 
   renderLogs(logs);
 
+  setMobileDrawerTab("contact");
   els.drawerBackdrop.classList.remove("hidden");
   els.leadDrawer.classList.remove("hidden");
   els.leadDrawer.setAttribute("aria-hidden", "false");
@@ -699,6 +701,18 @@ function renderLogs(logs) {
     )
     .join("");
 }
+
+function setMobileDrawerTab(tab) {
+  els.leadDrawer.dataset.mobileTab = tab;
+  els.mobileDrawerTabs.querySelectorAll(".drawer-tab").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.drawerTab === tab);
+  });
+}
+
+els.mobileDrawerTabs.addEventListener("click", (e) => {
+  const btn = e.target.closest(".drawer-tab");
+  if (btn) setMobileDrawerTab(btn.dataset.drawerTab);
+});
 
 function closeDrawer() {
   state.currentLeadId = null;
