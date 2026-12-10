@@ -227,6 +227,7 @@ const els = {
   leadsTableBody: document.getElementById("leadsTableBody"),
   leadsCards: document.getElementById("leadsCards"),
   downloadBtn: document.getElementById("downloadBtn"),
+  logoutBtn: document.getElementById("logoutBtn"),
   downloadBackdrop: document.getElementById("downloadBackdrop"),
   downloadModal: document.getElementById("downloadModal"),
   closeDownloadBtn: document.getElementById("closeDownloadBtn"),
@@ -345,6 +346,10 @@ function getVerificationBadgeClass(status) {
 
 async function fetchMeta() {
   const res = await fetch("/api/meta");
+  if (res.status === 401) {
+    window.location.href = "/login";
+    return;
+  }
   state.meta = await res.json();
   renderMeta();
 }
@@ -352,6 +357,10 @@ async function fetchMeta() {
 async function fetchLeads() {
   const qs = buildQueryParams();
   const res = await fetch(`/api/leads?${qs}`);
+  if (res.status === 401) {
+    window.location.href = "/login";
+    return;
+  }
   const data = await res.json();
   state.leads = data.leads || [];
   renderTable();
@@ -1049,6 +1058,11 @@ els.dlPdfBtn.addEventListener("click", () => {
 });
 els.dlCsvBtn.addEventListener("click", () => {
   window.location.href = `/api/export/csv?${buildDownloadQuery()}`;
+});
+
+els.logoutBtn.addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  window.location.href = "/login";
 });
 
 async function fetchExcluded() {

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In · Investor Leads</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <style>
+    .login-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+    }
+    .login-title {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .login-sub {
+      margin: 0 0 22px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .login-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-wrap input {
+      width: 100%;
+      padding-right: 58px;
+    }
+    .pw-toggle {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: transparent;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .login-submit {
+      width: 100%;
+      justify-content: center;
+      padding: 10px 16px;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="login-card">
+      <h1 class="login-title">Investor Leads</h1>
+      <p class="login-sub">Sign in with your mobile number to continue.</p>
+
+      <form id="loginForm" class="login-form">
+        <div id="loginError" class="login-error hidden"></div>
+
+        <div class="form-group">
+          <label for="mobileInput">Mobile Number</label>
+          <input
+            type="tel"
+            id="mobileInput"
+            name="mobile"
+            inputmode="numeric"
+            autocomplete="tel"
+            placeholder="Enter mobile number"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="passwordInput">Password</label>
+          <div class="pw-wrap">
+            <input
+              type="password"
+              id="passwordInput"
+              name="password"
+              autocomplete="current-password"
+              placeholder="Enter password"
+              required
+            />
+            <button type="button" id="togglePwBtn" class="pw-toggle">Show</button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary login-submit">Sign In</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const mobileInput = document.getElementById("mobileInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const togglePwBtn = document.getElementById("togglePwBtn");
+    const loginError = document.getElementById("loginError");
+    const submitBtn = document.getElementById("loginSubmitBtn");
+
+    togglePwBtn.addEventListener("click", () => {
+      const isPw = passwordInput.type === "password";
+      passwordInput.type = isPw ? "text" : "password";
+      togglePwBtn.textContent = isPw ? "Hide" : "Show";
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Signing in...";
+
+      try {
+        const res = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mobile: mobileInput.value.trim(),
+            password: passwordInput.value,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          loginError.textContent = data.error || "Invalid mobile number or password";
+          loginError.classList.remove("hidden");
+          return;
+        }
+        window.location.href = "/";
+      } catch (err) {
+        loginError.textContent = "Could not sign in. Please try again.";
+        loginError.classList.remove("hidden");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Sign In";
+      }
+    });
+  </script>
+</body>
+</html>

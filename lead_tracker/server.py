@@ -12,7 +12,7 @@ import openpyxl
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, redirect, request, send_from_directory, session, url_for
 from fpdf import FPDF
 
 from import_leads import EXCEL_COLUMNS, FOLLOW_UP_FIELDS, import_excel_files, init_db
@@ -77,6 +77,23 @@ SEARCH_FIELDS = [
 ]
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="/static")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "investor-leads-session-secret-2026")
+app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(days=7)
+
+LOGIN_MOBILE = os.environ.get("LOGIN_MOBILE", "9585543555")
+LOGIN_PASSWORD = os.environ.get("LOGIN_PASSWORD", "121312")
+
+
+@app.before_request
+def require_login():
+    path = request.path
+    if path in ("/login", "/api/login", "/api/logout") or path.startswith("/static/"):
+        return None
+    if not session.get("authenticated"):
+        if path.startswith("/api/"):
+            return jsonify({"error": "Authentication required"}), 401
+        return redirect(url_for("login_page"))
+    return None
 
 
 def today_str() -> str:
@@ -213,6 +230,31 @@ def sort_leads(rows: list[dict], sort_col: str, order: str) -> list[dict]:
         key=lambda r: ((r.get(sort_col) or "").lower(), r.get("record_id") or ""),
         reverse=reverse,
     )
+
+
+@app.route("/login", methods=["GET"])
+def login_page():
+    if session.get("authenticated"):
+        return redirect(url_for("index"))
+    return send_from_directory(STATIC_DIR, "login.html")
+
+
+@app.route("/api/login", methods=["POST"])
+def api_login():
+    data = request.get_json(silent=True) or {}
+    mobile = str(data.get("mobile") or "").strip().replace(" ", "")
+    password = str(data.get("password") or "")
+    if mobile == LOGIN_MOBILE and password == LOGIN_PASSWORD:
+        session["authenticated"] = True
+        session.permanent = True
+        return jsonify({"status": "ok"})
+    return jsonify({"error": "Invalid mobile number or password"}), 401
+
+
+@app.route("/api/logout", methods=["POST"])
+def api_logout():
+    session.clear()
+    return jsonify({"status": "ok"})
 
 
 @app.route("/")

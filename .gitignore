@@ -4,3 +4,5 @@ __pycache__/
 *.bak
 .env
 lead_tracker/__pycache__/
+node_modules/
+dist/
