@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.pyo
+*.bak
+.env
+lead_tracker/__pycache__/

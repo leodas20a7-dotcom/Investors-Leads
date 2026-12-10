@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investor Leads</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <div class="loading-title">Investor Leads</div>
+      <div id="loadingMessage" class="loading-sub">Loading your leads...</div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1>Investor Leads</h1>
+      <span id="headerSubtitle" class="subtitle">Loading...</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="excludedBtn" class="btn btn-secondary" title="View excluded firms">Excluded (<span id="excludedCountBadge">0</span>)</button>
+      <button id="downloadBtn" class="btn btn-primary" title="Download Excel, PDF, or CSV">Download</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Summary Cards -->
+    <section class="kpi-grid" aria-label="Summary">
+      <button class="kpi-card active" data-reminder="" data-contact-ready="">
+        <span class="kpi-label">All Leads</span>
+        <span id="kpiTotal" class="kpi-value">0</span>
+        <span id="kpiOrgs" class="kpi-sub">0 firms</span>
+      </button>
+      <button class="kpi-card kpi-danger" data-reminder="overdue">
+        <span class="kpi-label">Overdue</span>
+        <span id="kpiOverdue" class="kpi-value">0</span>
+        <span class="kpi-sub">Needs action</span>
+      </button>
+      <button class="kpi-card kpi-warning" data-reminder="due_today">
+        <span class="kpi-label">Due Today</span>
+        <span id="kpiDueToday" class="kpi-value">0</span>
+        <span id="kpiTodayDate" class="kpi-sub">—</span>
+      </button>
+      <button class="kpi-card kpi-info" data-reminder="upcoming">
+        <span class="kpi-label">Upcoming</span>
+        <span id="kpiUpcoming" class="kpi-value">0</span>
+        <span class="kpi-sub">Scheduled</span>
+      </button>
+      <button class="kpi-card kpi-success" data-contact-ready="1">
+        <span class="kpi-label">Has Email</span>
+        <span id="kpiContactReady" class="kpi-value">0</span>
+        <span class="kpi-sub">Ready to email</span>
+      </button>
+    </section>
+
+    <!-- Status Pills -->
+    <section class="status-bar" id="statusBar" aria-label="Status filter"></section>
+
+    <!-- Search & Filters -->
+    <section class="filters-panel">
+      <div class="filters-top-row">
+        <div class="search-box">
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="Search firm, person, email, city, sector..."
+          />
+        </div>
+        <button type="button" id="mobileFiltersToggle" class="btn btn-secondary mobile-only">
+          Filters <span id="mobileFiltersCount"></span>
+        </button>
+      </div>
+      <div id="filtersAdvanced" class="filters-row">
+        <select id="countryFilter" aria-label="Country">
+          <option value="">Country</option>
+        </select>
+        <select id="categoryFilter" aria-label="Category">
+          <option value="">Category</option>
+        </select>
+        <select id="statusFilter" aria-label="Status">
+          <option value="">Status</option>
+        </select>
+        <select id="verificationFilter" aria-label="Verified">
+          <option value="">Verified</option>
+        </select>
+        <select id="ownerFilter" aria-label="Admin">
+          <option value="">Admin</option>
+        </select>
+        <label class="checkbox-pill">
+          <input type="checkbox" id="contactReadyToggle" />
+          <span>Has Email</span>
+        </label>
+        <button id="clearFiltersBtn" class="btn btn-ghost">Reset</button>
+      </div>
+      <div class="results-meta">
+        <span id="resultsCount">0 leads</span>
+        <span id="activeFilterSummary" class="filter-summary"></span>
+      </div>
+    </section>
+
+    <!-- Leads Table (Desktop) & Cards (Mobile) -->
+    <section class="table-card">
+      <div class="table-wrap desktop-only-table">
+        <table id="leadsTable">
+          <thead>
+            <tr>
+              <th data-sort="company_name" class="sortable">Firm</th>
+              <th data-sort="country" class="sortable">Country</th>
+              <th>Contact</th>
+              <th data-sort="outreach_status" class="sortable">Status</th>
+              <th data-sort="next_follow_up_date" class="sortable">Follow-up</th>
+              <th>Admin &amp; Notes</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody">
+            <tr><td colspan="6" class="empty-state">Loading leads...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="leadsCards" class="mobile-cards"></div>
+    </section>
+  </main>
+
+  <!-- Lead Detail Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="leadDrawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-badges">
+          <span id="drawerRecordId" class="badge badge-neutral"></span>
+          <span id="drawerVerification" class="badge"></span>
+          <span id="drawerCountry" class="badge badge-outline"></span>
+        </div>
+        <h2 id="drawerCompanyName">Firm Name</h2>
+        <p id="drawerCategory" class="drawer-subtitle"></p>
+      </div>
+      <button id="closeDrawerBtn" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Follow-Up Editor -->
+      <section class="drawer-section highlight-section">
+        <h3>Follow-Up</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editStatus">Status</label>
+            <select id="editStatus"></select>
+          </div>
+          <div class="form-group">
+            <label for="editOwner">Admin</label>
+            <input type="text" id="editOwner" list="ownersDatalist" placeholder="Assign to..." />
+            <datalist id="ownersDatalist"></datalist>
+          </div>
+          <div class="form-group">
+            <label for="editFirstContacted">First Contacted</label>
+            <input type="date" id="editFirstContacted" />
+          </div>
+          <div class="form-group">
+            <label for="editLastFollowup">Last Follow-up</label>
+            <input type="date" id="editLastFollowup" />
+          </div>
+          <div class="form-group full-width">
+            <label for="editNextFollowup">Next Reminder</label>
+            <div class="date-quick-row">
+              <input type="date" id="editNextFollowup" />
+              <button type="button" class="btn btn-xs btn-secondary" data-add-days="3">+3d</button>
+              <button type="button" class="btn btn-xs btn-secondary" data-add-days="7">+7d</button>
+              <button type="button" class="btn btn-xs btn-secondary" data-add-days="14">+14d</button>
+              <button type="button" class="btn btn-xs btn-ghost" id="clearNextDateBtn">Clear</button>
+            </div>
+          </div>
+          <div class="form-group full-width">
+            <label for="editNotes">Notes</label>
+            <textarea id="editNotes" rows="3" placeholder="Add notes, intro path, or feedback..."></textarea>
+          </div>
+        </div>
+        <div class="drawer-actions">
+          <button id="saveLeadBtn" class="btn btn-primary">Save</button>
+        </div>
+      </section>
+
+      <!-- Quick Log -->
+      <section class="drawer-section">
+        <h3>Quick Log</h3>
+        <div class="log-form">
+          <select id="logActionType">
+            <option value="Email Sent">Email</option>
+            <option value="LinkedIn Message">LinkedIn</option>
+            <option value="Call / Meeting">Call / Meeting</option>
+            <option value="Follow-up Note">Note</option>
+          </select>
+          <input type="text" id="logNoteInput" placeholder="What happened?" />
+          <button id="addLogBtn" class="btn btn-secondary">Add</button>
+        </div>
+      </section>
+
+      <!-- How to Reach Them (for no-email firms) -->
+      <section id="suggestedRouteSection" class="drawer-section route-callout hidden">
+        <h3>How to Reach Them</h3>
+        <p id="suggestedRouteText" class="route-text"></p>
+      </section>
+
+      <!-- Contact Info -->
+      <section class="drawer-section">
+        <h3>Contact Info</h3>
+        <div id="drawerContactDetails" class="detail-grid"></div>
+      </section>
+
+      <!-- Other Contacts -->
+      <section class="drawer-section" id="siblingsSection">
+        <h3>Other Contacts Here</h3>
+        <div id="drawerSiblings" class="siblings-list"></div>
+      </section>
+
+      <!-- Firm Profile -->
+      <section class="drawer-section">
+        <h3>Firm Profile</h3>
+        <div id="drawerInvestmentProfile" class="detail-grid"></div>
+      </section>
+
+      <!-- History -->
+      <section class="drawer-section">
+        <h3>History</h3>
+        <div id="drawerLogs" class="timeline"></div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Excluded Firms Modal -->
+  <div id="excludedBackdrop" class="modal-backdrop hidden"></div>
+  <div id="excludedModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="excludedModalTitle">
+    <div class="modal-header">
+      <div>
+        <h2 id="excludedModalTitle">Excluded Firms</h2>
+        <p class="subtitle">Skipped during research so your team avoids duplicate work.</p>
+      </div>
+      <button id="closeExcludedBtn" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-toolbar">
+      <input type="search" id="excludedSearchInput" placeholder="Search firm, reason, or notes..." />
+      <select id="excludedCountryFilter">
+        <option value="">Country</option>
+      </select>
+    </div>
+    <div class="modal-body">
+      <table>
+        <thead>
+          <tr>
+            <th>Firm</th>
+            <th>Country</th>
+            <th>Category</th>
+            <th>Why Excluded</th>
+          </tr>
+        </thead>
+        <tbody id="excludedTableBody">
+          <tr><td colspan="4" class="empty-state">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Download Modal -->
+  <div id="downloadBackdrop" class="modal-backdrop hidden"></div>
+  <div id="downloadModal" class="modal modal-sm hidden" role="dialog" aria-modal="true" aria-labelledby="downloadModalTitle">
+    <div class="modal-header">
+      <div>
+        <h2 id="downloadModalTitle">Download Leads</h2>
+        <p class="subtitle">Export the entire database or choose filters below.</p>
+      </div>
+      <button id="closeDownloadBtn" class="btn-icon" aria-label="Close">&times;</button>
+    </div>
+    <div class="download-body">
+      <div class="scope-tabs">
+        <button type="button" class="scope-tab active" data-scope="all">Entire Database</button>
+        <button type="button" class="scope-tab" data-scope="filtered">Filtered</button>
+      </div>
+
+      <div id="downloadFilterPanel" class="download-filters hidden">
+        <div class="download-filters-head">
+          <span>Filter Options</span>
+          <button type="button" id="copyViewFiltersBtn" class="btn btn-xs btn-secondary">Use Current View</button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="dlCountry">Country</label>
+            <select id="dlCountry"><option value="">All Countries</option></select>
+          </div>
+          <div class="form-group">
+            <label for="dlCategory">Category</label>
+            <select id="dlCategory"><option value="">All Categories</option></select>
+          </div>
+          <div class="form-group">
+            <label for="dlStatus">Status</label>
+            <select id="dlStatus"><option value="">All Statuses</option></select>
+          </div>
+          <div class="form-group">
+            <label for="dlVerification">Verified</label>
+            <select id="dlVerification"><option value="">All</option></select>
+          </div>
+          <div class="form-group">
+            <label for="dlReminder">Reminder</label>
+            <select id="dlReminder">
+              <option value="">Any</option>
+              <option value="overdue">Overdue</option>
+              <option value="due_today">Due Today</option>
+              <option value="upcoming">Upcoming</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dlSearch">Keyword</label>
+            <input type="search" id="dlSearch" placeholder="Firm, contact, city..." />
+          </div>
+        </div>
+        <label class="checkbox-pill" style="margin-top: 10px;">
+          <input type="checkbox" id="dlContactReady" />
+          <span>Has Email Only</span>
+        </label>
+      </div>
+
+      <div class="download-preview">
+        <span id="downloadPreviewCount">Ready: 0 leads</span>
+      </div>
+
+      <div class="download-actions">
+        <button type="button" id="dlXlsxBtn" class="btn btn-primary">Download Excel (.xlsx)</button>
+        <button type="button" id="dlPdfBtn" class="btn btn-secondary">Download PDF (.pdf)</button>
+        <button type="button" id="dlCsvBtn" class="btn btn-ghost">CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
