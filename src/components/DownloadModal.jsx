@@ -8,7 +8,7 @@ const CONTACT_TYPE_OPTIONS = [
   { value: "email", label: "Email" },
   { value: "no_email", label: "No Email" },
   { value: "contact_us", label: "Contact Us" },
-  { value: "website", label: "Website" },
+  { value: "website", label: "Only Website" },
 ];
 
 export default function DownloadModal({
@@ -25,7 +25,7 @@ export default function DownloadModal({
   const [dlFilters, setDlFilters] = useState({
     country: "",
     category: "",
-    tag: "",
+    tags: [],
     status: "",
     verification: "",
     reminder: "",
@@ -39,7 +39,7 @@ export default function DownloadModal({
       currentFilters.q ||
         currentFilters.country ||
         currentFilters.category ||
-        currentFilters.tag ||
+        currentFilters.tags?.length ||
         currentFilters.status ||
         currentFilters.verification ||
         currentFilters.reminder ||
@@ -49,7 +49,7 @@ export default function DownloadModal({
       setDlFilters({
         country: currentFilters.country || "",
         category: currentFilters.category || "",
-        tag: currentFilters.tag || "",
+        tags: currentFilters.tags || [],
         status: currentFilters.status || "",
         verification: currentFilters.verification || "",
         reminder: currentFilters.reminder || "",
@@ -75,7 +75,7 @@ export default function DownloadModal({
       : [
           dlFilters.country && `country: ${dlFilters.country}`,
           dlFilters.category && `category: ${dlFilters.category}`,
-          dlFilters.tag && `interest: ${dlFilters.tag}`,
+          dlFilters.tags?.length && `interest: ${dlFilters.tags.join(", ")}`,
           dlFilters.status && `status: ${shortStatus(dlFilters.status)}`,
           dlFilters.verification && `verified: ${dlFilters.verification}`,
           dlFilters.reminder && `reminder: ${dlFilters.reminder}`,
@@ -128,7 +128,7 @@ export default function DownloadModal({
                     setDlFilters({
                       country: currentFilters.country || "",
                       category: currentFilters.category || "",
-                      tag: currentFilters.tag || "",
+                      tags: currentFilters.tags || [],
                       status: currentFilters.status || "",
                       verification: currentFilters.verification || "",
                       reminder: currentFilters.reminder || "",
@@ -161,11 +161,13 @@ export default function DownloadModal({
                 </div>
                 <div className="form-group">
                   <label>Area of Interest</label>
-                  <SearchableSelect
-                    value={dlFilters.tag}
-                    onChange={(v) => setDlFilters((f) => ({ ...f, tag: v }))}
-                    options={[{ value: "", label: "All Areas" }, ...INTEREST_TAGS.map((t) => ({ value: t.name, label: t.name }))]}
+                  <MultiCheckboxSelect
+                    searchable
+                    selected={dlFilters.tags}
+                    onChange={(v) => setDlFilters((f) => ({ ...f, tags: v }))}
+                    options={INTEREST_TAGS.map((t) => ({ value: t.name, label: t.name }))}
                     placeholder="All Areas"
+                    ariaLabel="Area of Interest"
                   />
                 </div>
                 <div className="form-group">

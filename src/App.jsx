@@ -41,7 +41,7 @@ const CONTACT_TYPE_OPTIONS = [
   { value: "email", label: "Email" },
   { value: "no_email", label: "No Email" },
   { value: "contact_us", label: "Contact Us" },
-  { value: "website", label: "Website" },
+  { value: "website", label: "Only Website" },
 ];
 
 function matchesContactTypes(r, types) {
@@ -56,7 +56,7 @@ function matchesContactTypes(r, types) {
     if (t === "email") return emailOk;
     if (t === "no_email") return !emailOk;
     if (t === "contact_us") return contactUrl;
-    if (t === "website") return websiteOk;
+    if (t === "website") return !emailOk && !contactUrl && websiteOk;
     return false;
   });
 }
@@ -71,7 +71,7 @@ function filterLeads(rows, filters) {
     }
     if (filters.country && (r.country || "") !== filters.country) return false;
     if (filters.category && (r.primary_category || "") !== filters.category) return false;
-    if (filters.tag && !getLeadTags(r).includes(filters.tag)) return false;
+    if (filters.tags?.length > 0 && !getLeadTags(r).some((t) => filters.tags.includes(t))) return false;
     if (filters.status && (r.outreach_status || "") !== filters.status) return false;
     if (filters.verification && (r.verification_status || "") !== filters.verification) return false;
     if (filters.owner && (r.marketing_owner || "") !== filters.owner) return false;
@@ -112,7 +112,7 @@ export default function App() {
     q: "",
     country: "",
     category: "",
-    tag: "",
+    tags: [],
     status: "",
     verification: "",
     owner: "",
@@ -324,15 +324,16 @@ export default function App() {
     const buckets = new Map();
     const orderNames = [...INTEREST_TAGS.map((t) => t.name), "Other"];
     for (const lead of paginatedLeads) {
-      const tags = getLeadTags(lead);
-      const primaryGroup = filters.tag && tags.includes(filters.tag) ? filters.tag : tags[0];
+      const leadTags = getLeadTags(lead);
+      const matchedSelected = filters.tags.find((t) => leadTags.includes(t));
+      const primaryGroup = matchedSelected || leadTags[0];
       if (!buckets.has(primaryGroup)) buckets.set(primaryGroup, []);
       buckets.get(primaryGroup).push(lead);
     }
     return orderNames
       .filter((name) => buckets.has(name))
       .map((name) => ({ label: name, leads: buckets.get(name) }));
-  }, [groupByInterest, paginatedLeads, filters.tag]);
+  }, [groupByInterest, paginatedLeads, filters.tags]);
 
   async function handleSaveLead(recordId, payload) {
     const existing = allLeads.find((l) => l.record_id === recordId);
@@ -506,7 +507,7 @@ export default function App() {
   const activeFilterCount = [
     filters.country,
     filters.category,
-    filters.tag,
+    filters.tags.length > 0,
     filters.status,
     filters.verification,
     filters.owner,
@@ -520,7 +521,7 @@ export default function App() {
         .map((t) => CONTACT_TYPE_OPTIONS.find((o) => o.value === t)?.label || t)
         .join(", "),
     filters.country,
-    filters.tag,
+    filters.tags.length > 0 && filters.tags.join(", "),
     filters.status && shortStatus(filters.status),
     filters.q && `"${filters.q}"`,
   ].filter(Boolean);
@@ -679,17 +680,15 @@ export default function App() {
               placeholder="Category"
               ariaLabel="Category"
             />
-            <SearchableSelect
-              value={filters.tag}
-              onChange={(v) => setFilters((f) => ({ ...f, tag: v }))}
-              options={[
-                { value: "", label: "All Interests" },
-                ...INTEREST_TAGS.map((t) => ({
-                  value: t.name,
-                  label: `${t.name} (${meta.tagCounts[t.name] || 0})`,
-                })),
-              ]}
-              placeholder="Interest"
+            <MultiCheckboxSelect
+              searchable
+              selected={filters.tags}
+              onChange={(v) => setFilters((f) => ({ ...f, tags: v }))}
+              options={INTEREST_TAGS.map((t) => ({
+                value: t.name,
+                label: `${t.name} (${meta.tagCounts[t.name] || 0})`,
+              }))}
+              placeholder="All Interests"
               ariaLabel="Area of Interest"
             />
             <SearchableSelect
@@ -746,7 +745,7 @@ export default function App() {
                   q: "",
                   country: "",
                   category: "",
-                  tag: "",
+                  tags: [],
                   status: "",
                   verification: "",
                   owner: "",
