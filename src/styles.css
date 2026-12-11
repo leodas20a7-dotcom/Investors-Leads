@@ -1248,6 +1248,35 @@ tbody td {
   color: var(--text-muted);
 }
 
+.ss-check-option {
+  justify-content: flex-start;
+  user-select: none;
+}
+
+.ss-check-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ss-clear-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: none;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.ss-clear-btn:hover {
+  color: var(--primary);
+}
+
 /* Toast */
 .toast {
   position: fixed;

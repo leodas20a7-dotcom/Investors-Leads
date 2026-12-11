@@ -14,6 +14,7 @@ import {
 } from "./lib/constants";
 import LoginPage from "./components/LoginPage";
 import SearchableSelect from "./components/SearchableSelect";
+import MultiCheckboxSelect from "./components/MultiCheckboxSelect";
 import LeadDrawer from "./components/LeadDrawer";
 import DownloadModal from "./components/DownloadModal";
 import ExcludedModal from "./components/ExcludedModal";
@@ -36,6 +37,30 @@ const SEARCH_FIELDS = [
   "marketing_notes",
 ];
 
+const CONTACT_TYPE_OPTIONS = [
+  { value: "email", label: "Email" },
+  { value: "no_email", label: "No Email" },
+  { value: "contact_us", label: "Contact Us" },
+  { value: "website", label: "Website" },
+];
+
+function matchesContactTypes(r, types) {
+  if (!types || types.length === 0) return true;
+  const emailOk = hasPublicEmail(r.official_email);
+  const contactUrl =
+    (r.contact_page_url || "").startsWith("http") ||
+    (r.email_source_url || "").startsWith("http");
+  const websiteOk = isUrl(r.official_website);
+
+  return types.some((t) => {
+    if (t === "email") return emailOk;
+    if (t === "no_email") return !emailOk;
+    if (t === "contact_us") return contactUrl;
+    if (t === "website") return websiteOk;
+    return false;
+  });
+}
+
 function filterLeads(rows, filters) {
   const q = (filters.q || "").trim().toLowerCase();
   const today = todayStr();
@@ -50,7 +75,7 @@ function filterLeads(rows, filters) {
     if (filters.status && (r.outreach_status || "") !== filters.status) return false;
     if (filters.verification && (r.verification_status || "") !== filters.verification) return false;
     if (filters.owner && (r.marketing_owner || "") !== filters.owner) return false;
-    if (filters.contactReady && !hasPublicEmail(r.official_email)) return false;
+    if (!matchesContactTypes(r, filters.contactTypes)) return false;
 
     const nf = (r.next_follow_up_date || "").trim();
     const st = r.outreach_status || "";
@@ -91,7 +116,7 @@ export default function App() {
     status: "",
     verification: "",
     owner: "",
-    contactReady: false,
+    contactTypes: [],
     reminder: "",
     sort: "record_id",
     order: "asc",
@@ -485,12 +510,15 @@ export default function App() {
     filters.status,
     filters.verification,
     filters.owner,
-    filters.contactReady,
+    filters.contactTypes.length > 0,
   ].filter(Boolean).length;
 
   const activeParts = [
     filters.reminder && filters.reminder.replace("_", " "),
-    filters.contactReady && "Has Email",
+    filters.contactTypes.length > 0 &&
+      filters.contactTypes
+        .map((t) => CONTACT_TYPE_OPTIONS.find((o) => o.value === t)?.label || t)
+        .join(", "),
     filters.country,
     filters.tag,
     filters.status && shortStatus(filters.status),
@@ -532,8 +560,8 @@ export default function App() {
         <section className="kpi-grid">
           <button
             type="button"
-            className={`kpi-card${!filters.reminder && !filters.contactReady ? " active" : ""}`}
-            onClick={() => setFilters((f) => ({ ...f, reminder: "", contactReady: false }))}
+            className={`kpi-card${!filters.reminder && filters.contactTypes.length === 0 ? " active" : ""}`}
+            onClick={() => setFilters((f) => ({ ...f, reminder: "", contactTypes: [] }))}
           >
             <span className="kpi-label">All Leads</span>
             <span className="kpi-value">{meta.total}</span>
@@ -544,7 +572,7 @@ export default function App() {
             className={`kpi-card kpi-danger${meta.overdue > 0 ? " has-items" : ""}${
               filters.reminder === "overdue" ? " active" : ""
             }`}
-            onClick={() => setFilters((f) => ({ ...f, reminder: "overdue", contactReady: false }))}
+            onClick={() => setFilters((f) => ({ ...f, reminder: "overdue", contactTypes: [] }))}
           >
             <span className="kpi-label">Overdue</span>
             <span className="kpi-value">{meta.overdue}</span>
@@ -555,7 +583,7 @@ export default function App() {
             className={`kpi-card kpi-warning${meta.dueToday > 0 ? " has-items" : ""}${
               filters.reminder === "due_today" ? " active" : ""
             }`}
-            onClick={() => setFilters((f) => ({ ...f, reminder: "due_today", contactReady: false }))}
+            onClick={() => setFilters((f) => ({ ...f, reminder: "due_today", contactTypes: [] }))}
           >
             <span className="kpi-label">Due Today</span>
             <span className="kpi-value">{meta.dueToday}</span>
@@ -564,7 +592,7 @@ export default function App() {
           <button
             type="button"
             className={`kpi-card kpi-info${filters.reminder === "upcoming" ? " active" : ""}`}
-            onClick={() => setFilters((f) => ({ ...f, reminder: "upcoming", contactReady: false }))}
+            onClick={() => setFilters((f) => ({ ...f, reminder: "upcoming", contactTypes: [] }))}
           >
             <span className="kpi-label">Upcoming</span>
             <span className="kpi-value">{meta.upcoming}</span>
@@ -572,8 +600,10 @@ export default function App() {
           </button>
           <button
             type="button"
-            className={`kpi-card kpi-success${filters.contactReady ? " active" : ""}`}
-            onClick={() => setFilters((f) => ({ ...f, reminder: "", contactReady: true }))}
+            className={`kpi-card kpi-success${
+              filters.contactTypes.length === 1 && filters.contactTypes[0] === "email" ? " active" : ""
+            }`}
+            onClick={() => setFilters((f) => ({ ...f, reminder: "", contactTypes: ["email"] }))}
           >
             <span className="kpi-label">Has Email</span>
             <span className="kpi-value">{meta.contactReady}</span>
@@ -683,14 +713,13 @@ export default function App() {
               placeholder="Admin"
               ariaLabel="Admin"
             />
-            <label className="checkbox-pill">
-              <input
-                type="checkbox"
-                checked={filters.contactReady}
-                onChange={(e) => setFilters((f) => ({ ...f, contactReady: e.target.checked }))}
-              />
-              <span>Has Email</span>
-            </label>
+            <MultiCheckboxSelect
+              selected={filters.contactTypes}
+              onChange={(v) => setFilters((f) => ({ ...f, contactTypes: v }))}
+              options={CONTACT_TYPE_OPTIONS}
+              placeholder="Contact"
+              ariaLabel="Contact Type"
+            />
             <label className="checkbox-pill">
               <input
                 type="checkbox"
@@ -721,7 +750,7 @@ export default function App() {
                   status: "",
                   verification: "",
                   owner: "",
-                  contactReady: false,
+                  contactTypes: [],
                   reminder: "",
                 }));
               }}

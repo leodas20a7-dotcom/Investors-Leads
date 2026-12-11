@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import SearchableSelect from "./SearchableSelect";
+import MultiCheckboxSelect from "./MultiCheckboxSelect";
 import { ALLOWED_STATUSES, INTEREST_TAGS, shortStatus } from "../lib/constants";
 import { exportToCsv, exportToExcel, exportToPdf } from "../lib/export";
+
+const CONTACT_TYPE_OPTIONS = [
+  { value: "email", label: "Email" },
+  { value: "no_email", label: "No Email" },
+  { value: "contact_us", label: "Contact Us" },
+  { value: "website", label: "Website" },
+];
 
 export default function DownloadModal({
   open,
@@ -22,7 +30,7 @@ export default function DownloadModal({
     verification: "",
     reminder: "",
     q: "",
-    contactReady: false,
+    contactTypes: [],
   });
 
   useEffect(() => {
@@ -31,10 +39,11 @@ export default function DownloadModal({
       currentFilters.q ||
         currentFilters.country ||
         currentFilters.category ||
+        currentFilters.tag ||
         currentFilters.status ||
         currentFilters.verification ||
         currentFilters.reminder ||
-        currentFilters.contactReady
+        currentFilters.contactTypes?.length
     );
     if (hasActive) {
       setDlFilters({
@@ -45,7 +54,7 @@ export default function DownloadModal({
         verification: currentFilters.verification || "",
         reminder: currentFilters.reminder || "",
         q: currentFilters.q || "",
-        contactReady: Boolean(currentFilters.contactReady),
+        contactTypes: currentFilters.contactTypes || [],
       });
       setScope("filtered");
     } else {
@@ -70,7 +79,7 @@ export default function DownloadModal({
           dlFilters.status && `status: ${shortStatus(dlFilters.status)}`,
           dlFilters.verification && `verified: ${dlFilters.verification}`,
           dlFilters.reminder && `reminder: ${dlFilters.reminder}`,
-          dlFilters.contactReady && "Has Email only",
+          dlFilters.contactTypes?.length && `contact: ${dlFilters.contactTypes.join(", ")}`,
           dlFilters.q && `q: ${dlFilters.q}`,
         ]
           .filter(Boolean)
@@ -124,7 +133,7 @@ export default function DownloadModal({
                       verification: currentFilters.verification || "",
                       reminder: currentFilters.reminder || "",
                       q: currentFilters.q || "",
-                      contactReady: Boolean(currentFilters.contactReady),
+                      contactTypes: currentFilters.contactTypes || [],
                     })
                   }
                 >
@@ -192,6 +201,16 @@ export default function DownloadModal({
                   />
                 </div>
                 <div className="form-group">
+                  <label>Contact</label>
+                  <MultiCheckboxSelect
+                    selected={dlFilters.contactTypes}
+                    onChange={(v) => setDlFilters((f) => ({ ...f, contactTypes: v }))}
+                    options={CONTACT_TYPE_OPTIONS}
+                    placeholder="All Contacts"
+                    ariaLabel="Contact Type"
+                  />
+                </div>
+                <div className="form-group">
                   <label htmlFor="dlSearchInput">Keyword</label>
                   <input
                     id="dlSearchInput"
@@ -202,14 +221,6 @@ export default function DownloadModal({
                   />
                 </div>
               </div>
-              <label className="checkbox-pill" style={{ marginTop: 10 }}>
-                <input
-                  type="checkbox"
-                  checked={dlFilters.contactReady}
-                  onChange={(e) => setDlFilters((f) => ({ ...f, contactReady: e.target.checked }))}
-                />
-                <span>Has Email Only</span>
-              </label>
             </div>
           )}
 
