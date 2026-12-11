@@ -97,6 +97,7 @@ export default function App() {
     order: "asc",
   });
   const [groupByInterest, setGroupByInterest] = useState(false);
+  const [uniqueFirmsOnly, setUniqueFirmsOnly] = useState(true);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [selectedLeadId, setSelectedLeadId] = useState(null);
@@ -204,12 +205,36 @@ export default function App() {
     };
   }, [allLeads, today]);
 
+  const firmContactCounts = useMemo(() => {
+    const counts = {};
+    for (const r of allLeads) {
+      const key = r.organisation_id || r.record_id;
+      counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
+  }, [allLeads]);
+
   const visibleLeads = useMemo(() => {
     const filtered = filterLeads(allLeads, filters);
+    let list = filtered;
+    if (uniqueFirmsOnly) {
+      const byOrg = new Map();
+      const rank = (r) =>
+        (r.contact_priority === "Primary" ? 0 : 1) * 10 + (hasPublicEmail(r.official_email) ? 0 : 1);
+      for (const r of filtered) {
+        const key = r.organisation_id || r.record_id;
+        const prev = byOrg.get(key);
+        if (!prev || rank(r) < rank(prev)) {
+          byOrg.set(key, r);
+        }
+      }
+      list = Array.from(byOrg.values());
+    }
+
     const { sort, order } = filters;
     const dir = order === "desc" ? -1 : 1;
 
-    return [...filtered].sort((a, b) => {
+    return [...list].sort((a, b) => {
       if (sort === "next_follow_up_date") {
         const ad = (a.next_follow_up_date || "").trim();
         const bd = (b.next_follow_up_date || "").trim();
@@ -223,7 +248,7 @@ export default function App() {
       if (av !== bv) return av.localeCompare(bv) * dir;
       return (a.record_id || "").localeCompare(b.record_id || "");
     });
-  }, [allLeads, filters]);
+  }, [allLeads, filters, uniqueFirmsOnly]);
 
   const selectedLead = useMemo(
     () => allLeads.find((l) => l.record_id === selectedLeadId) || null,
@@ -652,6 +677,14 @@ export default function App() {
             <label className="checkbox-pill">
               <input
                 type="checkbox"
+                checked={uniqueFirmsOnly}
+                onChange={(e) => setUniqueFirmsOnly(e.target.checked)}
+              />
+              <span>One per Firm</span>
+            </label>
+            <label className="checkbox-pill">
+              <input
+                type="checkbox"
                 checked={groupByInterest}
                 onChange={(e) => setGroupByInterest(e.target.checked)}
               />
@@ -682,7 +715,7 @@ export default function App() {
 
           <div className="results-meta">
             <span>
-              {visibleLeads.length} lead{visibleLeads.length === 1 ? "" : "s"}
+              {visibleLeads.length} {uniqueFirmsOnly ? `firm${visibleLeads.length === 1 ? "" : "s"}` : `lead${visibleLeads.length === 1 ? "" : "s"}`}
             </span>
             <span className="filter-summary">{activeParts.join(" · ")}</span>
           </div>
@@ -748,7 +781,14 @@ export default function App() {
                               <div className="cell-sub">{lead.city || ""}</div>
                             </td>
                             <td>
-                              <div className="cell-title">{lead.contact_person_name || "—"}</div>
+                              <div className="cell-title">
+                                {lead.contact_person_name || "—"}
+                                {uniqueFirmsOnly && (firmContactCounts[lead.organisation_id || lead.record_id] || 1) > 1 && (
+                                  <span className="badge badge-outline" style={{ marginLeft: 6 }}>
+                                    +{firmContactCounts[lead.organisation_id || lead.record_id] - 1} more
+                                  </span>
+                                )}
+                              </div>
                               <div className="cell-sub">{lead.designation || ""}</div>
                               {emailOk ? (
                                 <div className="email-row">
@@ -858,6 +898,11 @@ export default function App() {
                         <div className="lead-card-contact">
                           <strong>{lead.contact_person_name || "—"}</strong>
                           {lead.designation && <span className="cell-sub"> · {lead.designation}</span>}
+                          {uniqueFirmsOnly && (firmContactCounts[lead.organisation_id || lead.record_id] || 1) > 1 && (
+                            <span className="badge badge-outline" style={{ marginLeft: 6 }}>
+                              +{firmContactCounts[lead.organisation_id || lead.record_id] - 1} more
+                            </span>
+                          )}
                         </div>
                         <div className="lead-card-links" onClick={(e) => e.stopPropagation()}>
                           {emailOk ? (
