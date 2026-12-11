@@ -98,6 +98,8 @@ export default function App() {
   });
   const [groupByInterest, setGroupByInterest] = useState(false);
   const [uniqueFirmsOnly, setUniqueFirmsOnly] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [selectedLeadId, setSelectedLeadId] = useState(null);
@@ -277,11 +279,26 @@ export default function App() {
       .then(({ data }) => setDrawerLogs(data || []));
   }, [selectedLeadId]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [filters, uniqueFirmsOnly, groupByInterest, pageSize]);
+
+  const totalCount = visibleLeads.length;
+  const effectivePageSize = pageSize === 0 ? Math.max(totalCount, 1) : pageSize;
+  const totalPages = Math.max(1, Math.ceil(totalCount / effectivePageSize));
+  const safePage = Math.min(page, totalPages);
+
+  const paginatedLeads = useMemo(() => {
+    if (pageSize === 0) return visibleLeads;
+    const start = (safePage - 1) * effectivePageSize;
+    return visibleLeads.slice(start, start + effectivePageSize);
+  }, [visibleLeads, safePage, effectivePageSize, pageSize]);
+
   const groupedSections = useMemo(() => {
-    if (!groupByInterest) return [{ label: null, leads: visibleLeads }];
+    if (!groupByInterest) return [{ label: null, leads: paginatedLeads }];
     const buckets = new Map();
     const orderNames = [...INTEREST_TAGS.map((t) => t.name), "Other"];
-    for (const lead of visibleLeads) {
+    for (const lead of paginatedLeads) {
       const tags = getLeadTags(lead);
       const primaryGroup = filters.tag && tags.includes(filters.tag) ? filters.tag : tags[0];
       if (!buckets.has(primaryGroup)) buckets.set(primaryGroup, []);
@@ -290,7 +307,7 @@ export default function App() {
     return orderNames
       .filter((name) => buckets.has(name))
       .map((name) => ({ label: name, leads: buckets.get(name) }));
-  }, [groupByInterest, visibleLeads, filters.tag]);
+  }, [groupByInterest, paginatedLeads, filters.tag]);
 
   async function handleSaveLead(recordId, payload) {
     const existing = allLeads.find((l) => l.record_id === recordId);
@@ -965,6 +982,90 @@ export default function App() {
             )}
           </div>
         </section>
+
+        {/* Pagination Bar */}
+        {totalCount > 0 && (
+          <nav className="pagination-bar" aria-label="Pagination">
+            <div className="pagination-info">
+              Showing {pageSize === 0 ? 1 : (safePage - 1) * effectivePageSize + 1}–
+              {pageSize === 0 ? totalCount : Math.min(safePage * effectivePageSize, totalCount)} of{" "}
+              {totalCount}
+            </div>
+
+            <div className="pagination-controls">
+              <button
+                type="button"
+                className="btn btn-xs btn-secondary"
+                disabled={safePage <= 1}
+                onClick={() => {
+                  setPage((p) => Math.max(1, p - 1));
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                Prev
+              </button>
+
+              {(() => {
+                const pages = [];
+                for (let i = 1; i <= totalPages; i++) {
+                  if (i === 1 || i === totalPages || Math.abs(i - safePage) <= 1) {
+                    pages.push(i);
+                  } else if (pages[pages.length - 1] !== "...") {
+                    pages.push("...");
+                  }
+                }
+                return pages.map((p, idx) =>
+                  p === "..." ? (
+                    <span key={`dots-${idx}`} className="pagination-dots">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`btn btn-xs ${p === safePage ? "btn-primary" : "btn-secondary"}`}
+                      onClick={() => {
+                        setPage(p);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      {p}
+                    </button>
+                  )
+                );
+              })()}
+
+              <button
+                type="button"
+                className="btn btn-xs btn-secondary"
+                disabled={safePage >= totalPages}
+                onClick={() => {
+                  setPage((p) => Math.min(totalPages, p + 1));
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                Next
+              </button>
+            </div>
+
+            <div className="pagination-size">
+              <SearchableSelect
+                inline
+                value={String(pageSize)}
+                onChange={(val) => setPageSize(Number(val))}
+                options={[
+                  { value: "15", label: "15 / page" },
+                  { value: "25", label: "25 / page" },
+                  { value: "50", label: "50 / page" },
+                  { value: "100", label: "100 / page" },
+                  { value: "0", label: "Show All" },
+                ]}
+                placeholder="25 / page"
+                ariaLabel="Rows per page"
+              />
+            </div>
+          </nav>
+        )}
       </main>
 
       <LeadDrawer
