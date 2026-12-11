@@ -603,6 +603,14 @@ tbody td {
   gap: 12px;
 }
 
+.drawer-header-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 .drawer-badges {
   display: flex;
   flex-wrap: wrap;
@@ -1159,7 +1167,6 @@ tbody td {
     z-index: 5;
   }
   .drawer-body { padding: 14px 16px 32px; }
-  .drawer-followup-section { display: none; }
   .mobile-drawer-tabs {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -36,6 +36,7 @@ export default function LeadDrawer({
   onAddLog,
 }) {
   const [mobileTab, setMobileTab] = useState("contact");
+  const [showFollowup, setShowFollowup] = useState(false);
   const [status, setStatus] = useState("Ready for Outreach");
   const [owner, setOwner] = useState("");
   const [firstContacted, setFirstContacted] = useState("");
@@ -51,6 +52,7 @@ export default function LeadDrawer({
   useEffect(() => {
     if (!lead) return;
     setMobileTab("contact");
+    setShowFollowup(false);
     setStatus(lead.outreach_status || "Ready for Outreach");
     setOwner(lead.marketing_owner || "");
     setFirstContacted(lead.date_first_contacted || "");
@@ -145,9 +147,18 @@ export default function LeadDrawer({
               {[lead.primary_category, lead.secondary_category].filter(Boolean).join(" • ")}
             </p>
           </div>
-          <button type="button" className="btn-icon" onClick={onClose} aria-label="Close">
-            &times;
-          </button>
+          <div className="drawer-header-actions">
+            <button type="button" className="btn-icon" onClick={onClose} aria-label="Close">
+              &times;
+            </button>
+            <button
+              type="button"
+              className={`btn btn-xs ${showFollowup ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => setShowFollowup((prev) => !prev)}
+            >
+              {showFollowup ? "Hide Follow-up" : "Follow-up"}
+            </button>
+          </div>
         </div>
 
         <div className="drawer-body">
@@ -169,107 +180,111 @@ export default function LeadDrawer({
             </button>
           </div>
 
-          {/* Follow-Up Editor (Desktop) */}
-          <section className="drawer-section highlight-section drawer-followup-section">
-            <h3>Follow-Up</h3>
-            <div className="form-grid">
-              <div className="form-group">
-                <label>Status</label>
-                <SearchableSelect
-                  value={status}
-                  onChange={setStatus}
-                  options={statusOptions}
-                  placeholder="Status"
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="editOwnerInput">Admin</label>
-                <input
-                  id="editOwnerInput"
-                  type="text"
-                  list="ownersDatalist"
-                  placeholder="Assign to..."
-                  value={owner}
-                  onChange={(e) => setOwner(e.target.value)}
-                />
-                <datalist id="ownersDatalist">
-                  {owners.map((o) => (
-                    <option key={o} value={o} />
-                  ))}
-                </datalist>
-              </div>
-              <div className="form-group">
-                <label htmlFor="editFirstDate">First Contacted</label>
-                <input
-                  id="editFirstDate"
-                  type="date"
-                  value={firstContacted}
-                  onChange={(e) => setFirstContacted(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="editLastDate">Last Follow-up</label>
-                <input
-                  id="editLastDate"
-                  type="date"
-                  value={lastFollowup}
-                  onChange={(e) => setLastFollowup(e.target.value)}
-                />
-              </div>
-              <div className="form-group full-width">
-                <label htmlFor="editNextDate">Next Reminder</label>
-                <div className="date-quick-row">
-                  <input
-                    id="editNextDate"
-                    type="date"
-                    value={nextFollowup}
-                    onChange={(e) => setNextFollowup(e.target.value)}
-                  />
-                  <button type="button" className="btn btn-xs btn-secondary" onClick={() => addDays(3)}>+3d</button>
-                  <button type="button" className="btn btn-xs btn-secondary" onClick={() => addDays(7)}>+7d</button>
-                  <button type="button" className="btn btn-xs btn-secondary" onClick={() => addDays(14)}>+14d</button>
-                  <button type="button" className="btn btn-xs btn-ghost" onClick={() => setNextFollowup("")}>Clear</button>
+          {showFollowup && (
+            <>
+              {/* Follow-Up Editor */}
+              <section className="drawer-section highlight-section">
+                <h3>Follow-Up</h3>
+                <div className="form-grid">
+                  <div className="form-group">
+                    <label>Status</label>
+                    <SearchableSelect
+                      value={status}
+                      onChange={setStatus}
+                      options={statusOptions}
+                      placeholder="Status"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="editOwnerInput">Admin</label>
+                    <input
+                      id="editOwnerInput"
+                      type="text"
+                      list="ownersDatalist"
+                      placeholder="Assign to..."
+                      value={owner}
+                      onChange={(e) => setOwner(e.target.value)}
+                    />
+                    <datalist id="ownersDatalist">
+                      {owners.map((o) => (
+                        <option key={o} value={o} />
+                      ))}
+                    </datalist>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="editFirstDate">First Contacted</label>
+                    <input
+                      id="editFirstDate"
+                      type="date"
+                      value={firstContacted}
+                      onChange={(e) => setFirstContacted(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="editLastDate">Last Follow-up</label>
+                    <input
+                      id="editLastDate"
+                      type="date"
+                      value={lastFollowup}
+                      onChange={(e) => setLastFollowup(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label htmlFor="editNextDate">Next Reminder</label>
+                    <div className="date-quick-row">
+                      <input
+                        id="editNextDate"
+                        type="date"
+                        value={nextFollowup}
+                        onChange={(e) => setNextFollowup(e.target.value)}
+                      />
+                      <button type="button" className="btn btn-xs btn-secondary" onClick={() => addDays(3)}>+3d</button>
+                      <button type="button" className="btn btn-xs btn-secondary" onClick={() => addDays(7)}>+7d</button>
+                      <button type="button" className="btn btn-xs btn-secondary" onClick={() => addDays(14)}>+14d</button>
+                      <button type="button" className="btn btn-xs btn-ghost" onClick={() => setNextFollowup("")}>Clear</button>
+                    </div>
+                  </div>
+                  <div className="form-group full-width">
+                    <label htmlFor="editNotesArea">Notes</label>
+                    <textarea
+                      id="editNotesArea"
+                      rows={3}
+                      placeholder="Add notes, intro path, or feedback..."
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                    />
+                  </div>
                 </div>
-              </div>
-              <div className="form-group full-width">
-                <label htmlFor="editNotesArea">Notes</label>
-                <textarea
-                  id="editNotesArea"
-                  rows={3}
-                  placeholder="Add notes, intro path, or feedback..."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="drawer-actions">
-              <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? "Saving..." : "Save"}
-              </button>
-            </div>
-          </section>
+                <div className="drawer-actions">
+                  <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving}>
+                    {saving ? "Saving..." : "Save"}
+                  </button>
+                </div>
+              </section>
 
-          {/* Quick Log (Desktop) */}
-          <section className="drawer-section drawer-followup-section">
-            <h3>Quick Log</h3>
-            <div className="log-form">
-              <SearchableSelect
-                value={logAction}
-                onChange={setLogAction}
-                options={logOptions}
-                placeholder="Type"
-              />
-              <input
-                type="text"
-                placeholder="What happened?"
-                value={logNote}
-                onChange={(e) => setLogNote(e.target.value)}
-              />
-              <button type="button" className="btn btn-secondary" onClick={handleAddLog} disabled={logging}>
-                Add
-              </button>
-            </div>
-          </section>
+              {/* Quick Log */}
+              <section className="drawer-section">
+                <h3>Quick Log</h3>
+                <div className="log-form">
+                  <SearchableSelect
+                    value={logAction}
+                    onChange={setLogAction}
+                    options={logOptions}
+                    placeholder="Type"
+                  />
+                  <input
+                    type="text"
+                    placeholder="What happened?"
+                    value={logNote}
+                    onChange={(e) => setLogNote(e.target.value)}
+                  />
+                  <button type="button" className="btn btn-secondary" onClick={handleAddLog} disabled={logging}>
+                    Add
+                  </button>
+                </div>
+              </section>
+            </>
+          )}
 
           {/* How to Reach Them */}
           {lead.suggested_route && (
@@ -344,26 +359,28 @@ export default function LeadDrawer({
             />
           </section>
 
-          {/* History (Desktop) */}
-          <section className="drawer-section drawer-followup-section">
-            <h3>History</h3>
-            <div className="timeline">
-              {logs.length === 0 ? (
-                <div className="cell-sub">No follow-up activity logged yet.</div>
-              ) : (
-                logs.map((l) => (
-                  <div key={l.id} className="timeline-item">
-                    <div className="timeline-meta">
-                      <strong>{l.action_type}</strong> • {(l.created_at || "").replace("T", " ").slice(0, 19)}
-                      {l.owner ? ` • Admin: ${l.owner}` : ""}
-                      {l.next_follow_up_date ? ` • Next: ${l.next_follow_up_date}` : ""}
+          {/* History */}
+          {showFollowup && (
+            <section className="drawer-section">
+              <h3>History</h3>
+              <div className="timeline">
+                {logs.length === 0 ? (
+                  <div className="cell-sub">No follow-up activity logged yet.</div>
+                ) : (
+                  logs.map((l) => (
+                    <div key={l.id} className="timeline-item">
+                      <div className="timeline-meta">
+                        <strong>{l.action_type}</strong> • {(l.created_at || "").replace("T", " ").slice(0, 19)}
+                        {l.owner ? ` • Admin: ${l.owner}` : ""}
+                        {l.next_follow_up_date ? ` • Next: ${l.next_follow_up_date}` : ""}
+                      </div>
+                      <div className="timeline-note">{l.note || ""}</div>
                     </div>
-                    <div className="timeline-note">{l.note || ""}</div>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
+                  ))
+                )}
+              </div>
+            </section>
+          )}
         </div>
       </aside>
     </>
