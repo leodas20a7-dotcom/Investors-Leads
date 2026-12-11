@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Info } from "lucide-react";
 import SearchableSelect from "./SearchableSelect";
 import { ALLOWED_STATUSES, isUrl, shortStatus } from "../lib/constants";
 
@@ -37,6 +38,7 @@ export default function LeadDrawer({
 }) {
   const [mobileTab, setMobileTab] = useState("contact");
   const [showFollowup, setShowFollowup] = useState(false);
+  const [showRouteTip, setShowRouteTip] = useState(false);
   const [status, setStatus] = useState("Ready for Outreach");
   const [owner, setOwner] = useState("");
   const [firstContacted, setFirstContacted] = useState("");
@@ -53,6 +55,7 @@ export default function LeadDrawer({
     if (!lead) return;
     setMobileTab("contact");
     setShowFollowup(false);
+    setShowRouteTip(false);
     setStatus(lead.outreach_status || "Ready for Outreach");
     setOwner(lead.marketing_owner || "");
     setFirstContacted(lead.date_first_contacted || "");
@@ -286,17 +289,29 @@ export default function LeadDrawer({
             </>
           )}
 
-          {/* How to Reach Them */}
-          {lead.suggested_route && (
-            <section className="drawer-section route-callout" data-tab-panel="contact">
-              <h3>How to Reach Them</h3>
-              <p className="route-text">{lead.suggested_route}</p>
-            </section>
-          )}
-
           {/* Contact Info */}
           <section className="drawer-section" data-tab-panel="contact">
-            <h3>Contact Info</h3>
+            <div className="section-head-row">
+              <h3>Contact Info</h3>
+              {lead.suggested_route && (
+                <div className="info-tip-wrap">
+                  <button
+                    type="button"
+                    className={`info-icon-btn${showRouteTip ? " active" : ""}`}
+                    aria-label="How to reach them"
+                    onClick={() => setShowRouteTip((prev) => !prev)}
+                  >
+                    <Info size={15} />
+                  </button>
+                  {showRouteTip && (
+                    <div className="info-tooltip" role="tooltip">
+                      <div className="info-tooltip-title">How to Reach Them</div>
+                      <div>{lead.suggested_route}</div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             <DetailPairs
               pairs={[
                 ["Name", lead.contact_person_name],

@@ -672,6 +672,64 @@ tbody td {
   color: var(--text-muted);
 }
 
+.section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.section-head-row h3 {
+  margin: 0;
+}
+
+.info-tip-wrap {
+  position: relative;
+}
+
+.info-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.15s ease;
+}
+
+.info-icon-btn:hover,
+.info-icon-btn.active {
+  color: var(--primary);
+  border-color: var(--primary);
+  background: var(--info-bg);
+}
+
+.info-tooltip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: min(300px, 75vw);
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 10px 12px;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.25);
+  z-index: 30;
+}
+
+.info-tooltip-title {
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: #fde68a;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
