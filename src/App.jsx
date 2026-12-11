@@ -829,6 +829,17 @@ export default function App() {
                                     Contact Page &#8599;
                                   </a>
                                 </div>
+                              ) : isUrl(lead.official_website) ? (
+                                <div className="email-row" onClick={(e) => e.stopPropagation()}>
+                                  <a
+                                    className="tap-link"
+                                    href={lead.official_website}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Website &#8599;
+                                  </a>
+                                </div>
                               ) : (
                                 <div className="cell-sub">{lead.email_type || "No public email"}</div>
                               )}
@@ -943,6 +954,15 @@ export default function App() {
                               rel="noopener noreferrer"
                             >
                               Contact Page &#8599;
+                            </a>
+                          ) : isUrl(lead.official_website) ? (
+                            <a
+                              className="tap-link"
+                              href={lead.official_website}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Website &#8599;
                             </a>
                           ) : (
                             <span className="cell-sub">{lead.email_type || "No public email"}</span>
