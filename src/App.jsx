@@ -562,7 +562,7 @@ export default function App() {
               value={filters.country}
               onChange={(v) => setFilters((f) => ({ ...f, country: v }))}
               options={[
-                { value: "", label: "Country" },
+                { value: "", label: "All Countries" },
                 ...meta.countries.map((c) => ({ value: c.country, label: `${c.country} (${c.count})` })),
               ]}
               placeholder="Country"
@@ -571,28 +571,28 @@ export default function App() {
             <SearchableSelect
               value={filters.category}
               onChange={(v) => setFilters((f) => ({ ...f, category: v }))}
-              options={[{ value: "", label: "Category" }, ...meta.categories]}
+              options={[{ value: "", label: "All Categories" }, ...meta.categories]}
               placeholder="Category"
               ariaLabel="Category"
             />
             <SearchableSelect
               value={filters.status}
               onChange={(v) => setFilters((f) => ({ ...f, status: v }))}
-              options={[{ value: "", label: "Status" }, ...statusOptions]}
+              options={[{ value: "", label: "All Statuses" }, ...statusOptions]}
               placeholder="Status"
               ariaLabel="Status"
             />
             <SearchableSelect
               value={filters.verification}
               onChange={(v) => setFilters((f) => ({ ...f, verification: v }))}
-              options={[{ value: "", label: "Verified" }, ...meta.verifications]}
-              placeholder="Verified"
-              ariaLabel="Verified"
+              options={[{ value: "", label: "All Verification" }, ...meta.verifications]}
+              placeholder="Verification"
+              ariaLabel="Verification"
             />
             <SearchableSelect
               value={filters.owner}
               onChange={(v) => setFilters((f) => ({ ...f, owner: v }))}
-              options={[{ value: "", label: "Admin" }, ...meta.owners]}
+              options={[{ value: "", label: "All Admins" }, ...meta.owners]}
               placeholder="Admin"
               ariaLabel="Admin"
             />
