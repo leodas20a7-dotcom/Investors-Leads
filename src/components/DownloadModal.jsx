@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import SearchableSelect from "./SearchableSelect";
-import { ALLOWED_STATUSES, shortStatus } from "../lib/constants";
+import { ALLOWED_STATUSES, INTEREST_TAGS, shortStatus } from "../lib/constants";
 import { exportToCsv, exportToExcel, exportToPdf } from "../lib/export";
 
 export default function DownloadModal({
@@ -17,6 +17,7 @@ export default function DownloadModal({
   const [dlFilters, setDlFilters] = useState({
     country: "",
     category: "",
+    tag: "",
     status: "",
     verification: "",
     reminder: "",
@@ -39,6 +40,7 @@ export default function DownloadModal({
       setDlFilters({
         country: currentFilters.country || "",
         category: currentFilters.category || "",
+        tag: currentFilters.tag || "",
         status: currentFilters.status || "",
         verification: currentFilters.verification || "",
         reminder: currentFilters.reminder || "",
@@ -64,6 +66,7 @@ export default function DownloadModal({
       : [
           dlFilters.country && `country: ${dlFilters.country}`,
           dlFilters.category && `category: ${dlFilters.category}`,
+          dlFilters.tag && `interest: ${dlFilters.tag}`,
           dlFilters.status && `status: ${shortStatus(dlFilters.status)}`,
           dlFilters.verification && `verified: ${dlFilters.verification}`,
           dlFilters.reminder && `reminder: ${dlFilters.reminder}`,
@@ -116,6 +119,7 @@ export default function DownloadModal({
                     setDlFilters({
                       country: currentFilters.country || "",
                       category: currentFilters.category || "",
+                      tag: currentFilters.tag || "",
                       status: currentFilters.status || "",
                       verification: currentFilters.verification || "",
                       reminder: currentFilters.reminder || "",
@@ -144,6 +148,15 @@ export default function DownloadModal({
                     onChange={(v) => setDlFilters((f) => ({ ...f, category: v }))}
                     options={[{ value: "", label: "All Categories" }, ...categories.map((c) => ({ value: c, label: c }))]}
                     placeholder="All Categories"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Area of Interest</label>
+                  <SearchableSelect
+                    value={dlFilters.tag}
+                    onChange={(v) => setDlFilters((f) => ({ ...f, tag: v }))}
+                    options={[{ value: "", label: "All Areas" }, ...INTEREST_TAGS.map((t) => ({ value: t.name, label: t.name }))]}
+                    placeholder="All Areas"
                   />
                 </div>
                 <div className="form-group">

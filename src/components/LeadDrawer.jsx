@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import SearchableSelect from "./SearchableSelect";
-import { ALLOWED_STATUSES, isUrl, shortStatus } from "../lib/constants";
+import { ALLOWED_STATUSES, PRIORITY_TAGS, getLeadTags, isUrl, shortStatus } from "../lib/constants";
 
 function DetailPairs({ pairs }) {
   return (
@@ -356,6 +356,16 @@ export default function LeadDrawer({
           {/* Firm Profile */}
           <section className="drawer-section" data-tab-panel="profile">
             <h3>Firm Profile</h3>
+            <div className="lead-tags" style={{ marginBottom: 12 }}>
+              {getLeadTags(lead).map((tag) => (
+                <span
+                  key={tag}
+                  className={`tag-chip${PRIORITY_TAGS.has(tag) ? " priority" : ""}`}
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
             <DetailPairs
               pairs={[
                 ["Focus", lead.investment_focus],

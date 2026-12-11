@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
   ACTIVE_OUTREACH_STATUSES,
   ALLOWED_STATUSES,
   CLOSED_STATUSES,
+  INTEREST_TAGS,
+  PRIORITY_TAGS,
+  getLeadTags,
   hasPublicEmail,
   isUrl,
   shortStatus,
@@ -39,6 +42,7 @@ function filterLeads(rows, filters) {
     }
     if (filters.country && (r.country || "") !== filters.country) return false;
     if (filters.category && (r.primary_category || "") !== filters.category) return false;
+    if (filters.tag && !getLeadTags(r).includes(filters.tag)) return false;
     if (filters.status && (r.outreach_status || "") !== filters.status) return false;
     if (filters.verification && (r.verification_status || "") !== filters.verification) return false;
     if (filters.owner && (r.marketing_owner || "") !== filters.owner) return false;
@@ -79,6 +83,7 @@ export default function App() {
     q: "",
     country: "",
     category: "",
+    tag: "",
     status: "",
     verification: "",
     owner: "",
@@ -87,6 +92,7 @@ export default function App() {
     sort: "record_id",
     order: "asc",
   });
+  const [groupByInterest, setGroupByInterest] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [selectedLeadId, setSelectedLeadId] = useState(null);
@@ -149,6 +155,7 @@ export default function App() {
     const categories = new Set();
     const verifications = new Set();
     const owners = new Set();
+    const tagCounts = {};
     let contactReady = 0;
     let overdue = 0;
     let dueToday = 0;
@@ -163,6 +170,9 @@ export default function App() {
       if (r.verification_status) verifications.add(r.verification_status);
       if (r.marketing_owner?.trim()) owners.add(r.marketing_owner.trim());
       if (hasPublicEmail(r.official_email)) contactReady++;
+      for (const t of getLeadTags(r)) {
+        tagCounts[t] = (tagCounts[t] || 0) + 1;
+      }
 
       const nf = (r.next_follow_up_date || "").trim();
       if (nf && !CLOSED_STATUSES.has(st)) {
@@ -186,6 +196,7 @@ export default function App() {
       categories: Array.from(categories).sort(),
       verifications: Array.from(verifications).sort(),
       owners: Array.from(owners).sort(),
+      tagCounts,
     };
   }, [allLeads, today]);
 
@@ -236,6 +247,21 @@ export default function App() {
       .order("id", { ascending: false })
       .then(({ data }) => setDrawerLogs(data || []));
   }, [selectedLeadId]);
+
+  const groupedSections = useMemo(() => {
+    if (!groupByInterest) return [{ label: null, leads: visibleLeads }];
+    const buckets = new Map();
+    const orderNames = [...INTEREST_TAGS.map((t) => t.name), "Other"];
+    for (const lead of visibleLeads) {
+      const tags = getLeadTags(lead);
+      const primaryGroup = filters.tag && tags.includes(filters.tag) ? filters.tag : tags[0];
+      if (!buckets.has(primaryGroup)) buckets.set(primaryGroup, []);
+      buckets.get(primaryGroup).push(lead);
+    }
+    return orderNames
+      .filter((name) => buckets.has(name))
+      .map((name) => ({ label: name, leads: buckets.get(name) }));
+  }, [groupByInterest, visibleLeads, filters.tag]);
 
   async function handleSaveLead(recordId, payload) {
     const existing = allLeads.find((l) => l.record_id === recordId);
@@ -409,6 +435,7 @@ export default function App() {
   const activeFilterCount = [
     filters.country,
     filters.category,
+    filters.tag,
     filters.status,
     filters.verification,
     filters.owner,
@@ -419,6 +446,7 @@ export default function App() {
     filters.reminder && filters.reminder.replace("_", " "),
     filters.contactReady && "Has Email",
     filters.country,
+    filters.tag,
     filters.status && shortStatus(filters.status),
     filters.q && `"${filters.q}"`,
   ].filter(Boolean);
@@ -576,6 +604,19 @@ export default function App() {
               ariaLabel="Category"
             />
             <SearchableSelect
+              value={filters.tag}
+              onChange={(v) => setFilters((f) => ({ ...f, tag: v }))}
+              options={[
+                { value: "", label: "All Interests" },
+                ...INTEREST_TAGS.map((t) => ({
+                  value: t.name,
+                  label: `${t.name} (${meta.tagCounts[t.name] || 0})`,
+                })),
+              ]}
+              placeholder="Interest"
+              ariaLabel="Area of Interest"
+            />
+            <SearchableSelect
               value={filters.status}
               onChange={(v) => setFilters((f) => ({ ...f, status: v }))}
               options={[{ value: "", label: "All Statuses" }, ...statusOptions]}
@@ -604,22 +645,32 @@ export default function App() {
               />
               <span>Has Email</span>
             </label>
+            <label className="checkbox-pill">
+              <input
+                type="checkbox"
+                checked={groupByInterest}
+                onChange={(e) => setGroupByInterest(e.target.checked)}
+              />
+              <span>Group by Interest</span>
+            </label>
             <button
               type="button"
               className="btn btn-ghost"
-              onClick={() =>
+              onClick={() => {
+                setGroupByInterest(false);
                 setFilters((f) => ({
                   ...f,
                   q: "",
                   country: "",
                   category: "",
+                  tag: "",
                   status: "",
                   verification: "",
                   owner: "",
                   contactReady: false,
                   reminder: "",
-                }))
-              }
+                }));
+              }}
             >
               Reset
             </button>
@@ -653,75 +704,100 @@ export default function App() {
                     <td colSpan={6} className="empty-state">No matching leads.</td>
                   </tr>
                 ) : (
-                  visibleLeads.map((lead) => {
-                    const emailOk = hasPublicEmail(lead.official_email);
-                    const contactUrl =
-                      lead.contact_page_url || (isUrl(lead.email_source_url) ? lead.email_source_url : "");
-                    return (
-                      <tr key={lead.record_id} onClick={() => setSelectedLeadId(lead.record_id)}>
-                        <td>
-                          <div className="cell-title">{lead.company_name}</div>
-                          <div className="cell-sub">
-                            {lead.primary_category || ""} · {lead.record_id}
-                          </div>
-                        </td>
-                        <td>
-                          <div>{lead.country || ""}</div>
-                          <div className="cell-sub">{lead.city || ""}</div>
-                        </td>
-                        <td>
-                          <div className="cell-title">{lead.contact_person_name || "—"}</div>
-                          <div className="cell-sub">{lead.designation || ""}</div>
-                          {emailOk ? (
-                            <div className="email-row">
-                              <span className="email-text">{lead.official_email}</span>
-                              <button
-                                type="button"
-                                className="copy-btn"
-                                onClick={(e) => copyEmail(lead.official_email, e)}
-                              >
-                                Copy
-                              </button>
-                            </div>
-                          ) : contactUrl ? (
-                            <div className="email-row" onClick={(e) => e.stopPropagation()}>
-                              <a
-                                className="tap-link"
-                                href={contactUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                Contact Page &#8599;
-                              </a>
-                            </div>
-                          ) : (
-                            <div className="cell-sub">{lead.email_type || "No public email"}</div>
-                          )}
-                        </td>
-                        <td onClick={(e) => e.stopPropagation()}>
-                          <SearchableSelect
-                            inline
-                            value={lead.outreach_status || "Ready for Outreach"}
-                            onChange={(val) => handleSaveLead(lead.record_id, { outreach_status: val })}
-                            options={statusOptions}
-                            placeholder="Status"
-                          />
-                        </td>
-                        <td>
-                          <FollowupBadge lead={lead} today={today} />
-                          {lead.last_follow_up_date && (
-                            <div className="cell-sub">Last: {lead.last_follow_up_date}</div>
-                          )}
-                        </td>
-                        <td>
-                          <div>{lead.marketing_owner || "—"}</div>
-                          <div className="notes-preview" title={lead.marketing_notes || ""}>
-                            {lead.marketing_notes || ""}
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
+                  groupedSections.map((sec) => (
+                    <Fragment key={`grp-${sec.label || "all"}`}>
+                      {sec.label && (
+                        <tr className="group-header-row">
+                          <td colSpan={6}>
+                            {sec.label} ({sec.leads.length})
+                          </td>
+                        </tr>
+                      )}
+                      {sec.leads.map((lead) => {
+                        const emailOk = hasPublicEmail(lead.official_email);
+                        const contactUrl =
+                          lead.contact_page_url || (isUrl(lead.email_source_url) ? lead.email_source_url : "");
+                        const leadTags = getLeadTags(lead);
+                        return (
+                          <tr key={lead.record_id} onClick={() => setSelectedLeadId(lead.record_id)}>
+                            <td>
+                              <div className="cell-title">{lead.company_name}</div>
+                              <div className="cell-sub">
+                                {lead.primary_category || ""} · {lead.record_id}
+                              </div>
+                              <div className="lead-tags">
+                                {leadTags.slice(0, 3).map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className={`tag-chip${PRIORITY_TAGS.has(tag) ? " priority" : ""}`}
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                                {leadTags.length > 3 && (
+                                  <span className="tag-chip">+{leadTags.length - 3}</span>
+                                )}
+                              </div>
+                            </td>
+                            <td>
+                              <div>{lead.country || ""}</div>
+                              <div className="cell-sub">{lead.city || ""}</div>
+                            </td>
+                            <td>
+                              <div className="cell-title">{lead.contact_person_name || "—"}</div>
+                              <div className="cell-sub">{lead.designation || ""}</div>
+                              {emailOk ? (
+                                <div className="email-row">
+                                  <span className="email-text">{lead.official_email}</span>
+                                  <button
+                                    type="button"
+                                    className="copy-btn"
+                                    onClick={(e) => copyEmail(lead.official_email, e)}
+                                  >
+                                    Copy
+                                  </button>
+                                </div>
+                              ) : contactUrl ? (
+                                <div className="email-row" onClick={(e) => e.stopPropagation()}>
+                                  <a
+                                    className="tap-link"
+                                    href={contactUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                  >
+                                    Contact Page &#8599;
+                                  </a>
+                                </div>
+                              ) : (
+                                <div className="cell-sub">{lead.email_type || "No public email"}</div>
+                              )}
+                            </td>
+                            <td onClick={(e) => e.stopPropagation()}>
+                              <SearchableSelect
+                                inline
+                                value={lead.outreach_status || "Ready for Outreach"}
+                                onChange={(val) => handleSaveLead(lead.record_id, { outreach_status: val })}
+                                options={statusOptions}
+                                placeholder="Status"
+                              />
+                            </td>
+                            <td>
+                              <FollowupBadge lead={lead} today={today} />
+                              {lead.last_follow_up_date && (
+                                <div className="cell-sub">Last: {lead.last_follow_up_date}</div>
+                              )}
+                            </td>
+                            <td>
+                              <div>{lead.marketing_owner || "—"}</div>
+                              <div className="notes-preview" title={lead.marketing_notes || ""}>
+                                {lead.marketing_notes || ""}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </Fragment>
+                  ))
                 )}
               </tbody>
             </table>
@@ -731,89 +807,112 @@ export default function App() {
             {visibleLeads.length === 0 ? (
               <div className="empty-state">No matching leads.</div>
             ) : (
-              visibleLeads.map((lead) => {
-                const emailOk = hasPublicEmail(lead.official_email);
-                const contactUrl =
-                  lead.contact_page_url || (isUrl(lead.email_source_url) ? lead.email_source_url : "");
-                const hasPhone =
-                  lead.public_phone &&
-                  !["not publicly available", "none", "n/a"].includes(lead.public_phone.trim().toLowerCase());
-                const loc = [lead.city, lead.country].filter(Boolean).join(", ");
-                return (
-                  <article
-                    key={lead.record_id}
-                    className="lead-card"
-                    onClick={() => setSelectedLeadId(lead.record_id)}
-                  >
-                    <div className="lead-card-top">
-                      <div>
-                        <div className="cell-title">{lead.company_name}</div>
-                        <div className="lead-card-meta">
-                          {lead.primary_category || ""} · {loc}
+              groupedSections.map((sec) => (
+                <div key={`mgrp-${sec.label || "all"}`}>
+                  {sec.label && (
+                    <div className="group-header-card">
+                      {sec.label} ({sec.leads.length})
+                    </div>
+                  )}
+                  {sec.leads.map((lead) => {
+                    const emailOk = hasPublicEmail(lead.official_email);
+                    const contactUrl =
+                      lead.contact_page_url || (isUrl(lead.email_source_url) ? lead.email_source_url : "");
+                    const hasPhone =
+                      lead.public_phone &&
+                      !["not publicly available", "none", "n/a"].includes(lead.public_phone.trim().toLowerCase());
+                    const loc = [lead.city, lead.country].filter(Boolean).join(", ");
+                    const leadTags = getLeadTags(lead);
+                    return (
+                      <article
+                        key={lead.record_id}
+                        className="lead-card"
+                        onClick={() => setSelectedLeadId(lead.record_id)}
+                      >
+                        <div className="lead-card-top">
+                          <div>
+                            <div className="cell-title">{lead.company_name}</div>
+                            <div className="lead-card-meta">
+                              {lead.primary_category || ""} · {loc}
+                            </div>
+                          </div>
+                          <span className="badge badge-neutral">{lead.record_id}</span>
                         </div>
-                      </div>
-                      <span className="badge badge-neutral">{lead.record_id}</span>
-                    </div>
-                    <div className="lead-card-contact">
-                      <strong>{lead.contact_person_name || "—"}</strong>
-                      {lead.designation && <span className="cell-sub"> · {lead.designation}</span>}
-                    </div>
-                    <div className="lead-card-links" onClick={(e) => e.stopPropagation()}>
-                      {emailOk ? (
-                        <>
-                          <a className="tap-link" href={`mailto:${lead.official_email}`}>
-                            {lead.official_email}
-                          </a>
-                          <button
-                            type="button"
-                            className="copy-btn"
-                            onClick={(e) => copyEmail(lead.official_email, e)}
-                          >
-                            Copy
-                          </button>
-                        </>
-                      ) : contactUrl ? (
-                        <a
-                          className="tap-link"
-                          href={contactUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          Contact Page &#8599;
-                        </a>
-                      ) : (
-                        <span className="cell-sub">{lead.email_type || "No public email"}</span>
-                      )}
-                      {hasPhone && (
-                        <a className="tap-link" href={`tel:${lead.public_phone}`}>
-                          Call
-                        </a>
-                      )}
-                    </div>
-                    <div className="lead-card-actions">
-                      <div onClick={(e) => e.stopPropagation()}>
-                        <SearchableSelect
-                          inline
-                          value={lead.outreach_status || "Ready for Outreach"}
-                          onChange={(val) => handleSaveLead(lead.record_id, { outreach_status: val })}
-                          options={statusOptions}
-                          placeholder="Status"
-                        />
-                      </div>
-                      <div>
-                        <FollowupBadge lead={lead} today={today} />
-                      </div>
-                    </div>
-                    {(lead.marketing_owner || lead.marketing_notes) && (
-                      <div className="lead-card-meta">
-                        {lead.marketing_owner ? `Admin: ${lead.marketing_owner}` : ""}
-                        {lead.marketing_owner && lead.marketing_notes ? " · " : ""}
-                        {lead.marketing_notes || ""}
-                      </div>
-                    )}
-                  </article>
-                );
-              })
+                        <div className="lead-tags">
+                          {leadTags.slice(0, 3).map((tag) => (
+                            <span
+                              key={tag}
+                              className={`tag-chip${PRIORITY_TAGS.has(tag) ? " priority" : ""}`}
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                          {leadTags.length > 3 && (
+                            <span className="tag-chip">+{leadTags.length - 3}</span>
+                          )}
+                        </div>
+                        <div className="lead-card-contact">
+                          <strong>{lead.contact_person_name || "—"}</strong>
+                          {lead.designation && <span className="cell-sub"> · {lead.designation}</span>}
+                        </div>
+                        <div className="lead-card-links" onClick={(e) => e.stopPropagation()}>
+                          {emailOk ? (
+                            <>
+                              <a className="tap-link" href={`mailto:${lead.official_email}`}>
+                                {lead.official_email}
+                              </a>
+                              <button
+                                type="button"
+                                className="copy-btn"
+                                onClick={(e) => copyEmail(lead.official_email, e)}
+                              >
+                                Copy
+                              </button>
+                            </>
+                          ) : contactUrl ? (
+                            <a
+                              className="tap-link"
+                              href={contactUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Contact Page &#8599;
+                            </a>
+                          ) : (
+                            <span className="cell-sub">{lead.email_type || "No public email"}</span>
+                          )}
+                          {hasPhone && (
+                            <a className="tap-link" href={`tel:${lead.public_phone}`}>
+                              Call
+                            </a>
+                          )}
+                        </div>
+                        <div className="lead-card-actions">
+                          <div onClick={(e) => e.stopPropagation()}>
+                            <SearchableSelect
+                              inline
+                              value={lead.outreach_status || "Ready for Outreach"}
+                              onChange={(val) => handleSaveLead(lead.record_id, { outreach_status: val })}
+                              options={statusOptions}
+                              placeholder="Status"
+                            />
+                          </div>
+                          <div>
+                            <FollowupBadge lead={lead} today={today} />
+                          </div>
+                        </div>
+                        {(lead.marketing_owner || lead.marketing_notes) && (
+                          <div className="lead-card-meta">
+                            {lead.marketing_owner ? `Admin: ${lead.marketing_owner}` : ""}
+                            {lead.marketing_owner && lead.marketing_notes ? " · " : ""}
+                            {lead.marketing_notes || ""}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              ))
             )}
           </div>
         </section>

@@ -51,6 +51,70 @@ export function isUrl(val) {
   return typeof val === "string" && /^https?:\/\//i.test(val.trim());
 }
 
+export const INTEREST_TAGS = [
+  {
+    name: "FMCG & Consumer",
+    priority: true,
+    pattern: /\b(fmcg|consumer|food|beverage|retail|retailtech|d2c|e-?commerce|ecommerce|brands)\b/i,
+  },
+  {
+    name: "Agro & Trade",
+    priority: true,
+    pattern: /\b(agri\w*|agro\w*|agriculture|food|export|import|trade|commodit\w*|farming)\b/i,
+  },
+  {
+    name: "Real Estate",
+    priority: true,
+    pattern: /\b(real estate|proptech|property|infrastructure|housing|urban)\b/i,
+  },
+  {
+    name: "Logistics & Supply Chain",
+    priority: false,
+    pattern: /\b(logistics|supply chain|transport\w*|shipping|maritime|mobility)\b/i,
+  },
+  {
+    name: "Manufacturing & Industrial",
+    priority: false,
+    pattern: /\b(manufacturing|industrial\w*|automation|hardware|automotive|mobility|defence|aerospace)\b/i,
+  },
+  {
+    name: "Tech & AI",
+    priority: false,
+    pattern: /\b(ai|ml|software|saas|tech\w*|digital|cyber\w*|cloud|robotics|deep ?tech|semiconductor\w*)\b/i,
+  },
+  {
+    name: "Fintech",
+    priority: false,
+    pattern: /\b(fintech|financial\w*|banking|insurance|insurtech|payments|credit)\b/i,
+  },
+  {
+    name: "Healthcare",
+    priority: false,
+    pattern: /\b(health\w*|medtech|biotech|pharma\w*|life science\w*|medical)\b/i,
+  },
+  {
+    name: "Climate & Energy",
+    priority: false,
+    pattern: /\b(climate|energy|renewables|clean ?tech|green|sustainability|esg|environment\w*)\b/i,
+  },
+  {
+    name: "Multi-Sector",
+    priority: false,
+    pattern: /\b(multi-sector|sector-agnostic|all sectors|diversified|generalist)\b/i,
+  },
+];
+
+export const PRIORITY_TAGS = new Set(
+  INTEREST_TAGS.filter((t) => t.priority).map((t) => t.name)
+);
+
+export function getLeadTags(lead) {
+  const raw = `${lead?.preferred_sectors || ""} ${lead?.investment_interest_areas || ""}`.toLowerCase();
+  const cleaned = raw.replace(/except[^;.]*/g, "");
+  const tags = INTEREST_TAGS.filter((t) => t.pattern.test(cleaned)).map((t) => t.name);
+  return tags.length > 0 ? tags : ["Other"];
+}
+
 export const EXCEL_COLUMNS = [
   ["Record ID", "record_id"],
   ["Organisation ID", "organisation_id"],
