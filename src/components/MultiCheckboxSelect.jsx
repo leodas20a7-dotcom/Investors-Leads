@@ -47,10 +47,17 @@ export default function MultiCheckboxSelect({
       setOpen(false);
     }
 
+    function handleScroll(e) {
+      if (menuRef.current?.contains(e.target)) return;
+      setOpen(false);
+    }
+
     window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", handleScroll, true);
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", handleScroll, true);
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [open]);

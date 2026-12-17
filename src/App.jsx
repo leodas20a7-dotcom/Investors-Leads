@@ -575,6 +575,17 @@ export default function App() {
       </header>
 
       <main className="container">
+        {/* Mobile Tiny Leads Tag (replaces full-width All Leads card on mobile) */}
+        <div className="mobile-leads-tag-row">
+          <button
+            type="button"
+            className={`mobile-leads-tag${!filters.reminder && filters.contactTypes.length === 0 ? " active" : ""}`}
+            onClick={() => setFilters((f) => ({ ...f, reminder: "", contactTypes: [] }))}
+          >
+            Leads - {meta.total}
+          </button>
+        </div>
+
         {/* KPI Summary Cards */}
         <section className="kpi-grid">
           <button

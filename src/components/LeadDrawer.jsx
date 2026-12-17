@@ -1,18 +1,49 @@
 import { useEffect, useState } from "react";
-import { Info } from "lucide-react";
+import {
+  ChevronLeft,
+  Clock,
+  ExternalLink,
+  Globe,
+  Info,
+  Linkedin,
+  Mail,
+  Phone,
+} from "lucide-react";
 import SearchableSelect from "./SearchableSelect";
-import { ALLOWED_STATUSES, PRIORITY_TAGS, getLeadTags, isUrl, shortStatus } from "../lib/constants";
+import {
+  ALLOWED_STATUSES,
+  PRIORITY_TAGS,
+  getLeadTags,
+  hasPublicEmail,
+  isUrl,
+  shortStatus,
+} from "../lib/constants";
+
+function isMeaningful(val) {
+  if (!val) return false;
+  const low = String(val).trim().toLowerCase();
+  return !["", "not publicly available", "not checked", "none", "n/a", "-"].includes(low);
+}
+
+function getInitials(name) {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 function DetailPairs({ pairs }) {
+  const visible = pairs.filter(([, value]) => isMeaningful(value));
+  if (visible.length === 0) {
+    return <div className="cell-sub">No additional details recorded yet.</div>;
+  }
   return (
     <div className="detail-grid">
-      {pairs.map(([label, value]) => (
+      {visible.map(([label, value]) => (
         <div key={label} style={{ display: "contents" }}>
           <div className="detail-label">{label}</div>
           <div className="detail-value">
-            {!value ? (
-              <span style={{ color: "var(--text-muted)" }}>—</span>
-            ) : isUrl(value) ? (
+            {isUrl(value) ? (
               <a href={value} target="_blank" rel="noopener noreferrer">
                 {value}
               </a>
@@ -124,36 +155,65 @@ export default function LeadDrawer({
       ? "badge-warning"
       : "badge-neutral";
 
-  const ticket = [lead.currency, lead.typical_ticket_size].filter(Boolean).join(" ");
+  const emailOk = hasPublicEmail(lead.official_email);
+  const phoneOk = isMeaningful(lead.public_phone);
+  const contactPageUrl =
+    (lead.contact_page_url || "").startsWith("http")
+      ? lead.contact_page_url
+      : isUrl(lead.email_source_url)
+      ? lead.email_source_url
+      : "";
+  const websiteOk = isUrl(lead.official_website);
+  const contactLinkedinOk = isUrl(lead.contact_linkedin_url);
+  const companyLinkedinOk = isUrl(lead.company_linkedin_url);
+
+  const ticket = [lead.currency, lead.typical_ticket_size]
+    .filter((v) => isMeaningful(v))
+    .join(" ");
   const range =
-    lead.min_investment_amount || lead.max_investment_amount
+    isMeaningful(lead.min_investment_amount) || isMeaningful(lead.max_investment_amount)
       ? `${lead.min_investment_amount || "?"} – ${lead.max_investment_amount || "?"}`
       : "";
+
+  const heroTitle = lead.contact_person_name || lead.company_name;
+  const heroSubtitle = lead.contact_person_name
+    ? [lead.designation, lead.company_name].filter(Boolean).join(" · ")
+    : [lead.primary_category, lead.secondary_category].filter(Boolean).join(" · ");
 
   return (
     <>
       <div className="drawer-backdrop" onClick={onClose} />
       <aside className="drawer" data-mobile-tab={mobileTab}>
-        <div className="drawer-header">
-          <div>
-            <div className="drawer-badges">
-              <span className="badge badge-neutral">{lead.record_id}</span>
-              <span className={`badge ${verClass}`}>
-                {lead.verification_status || "Unknown"}
-              </span>
-              <span className="badge badge-outline">
-                {[lead.city, lead.country].filter(Boolean).join(", ")}
-              </span>
-            </div>
-            <h2>{lead.company_name}</h2>
-            <p className="drawer-subtitle">
-              {[lead.primary_category, lead.secondary_category].filter(Boolean).join(" • ")}
-            </p>
-          </div>
-          <div className="drawer-header-actions">
-            <button type="button" className="btn-icon" onClick={onClose} aria-label="Close">
-              &times;
-            </button>
+        {/* Top Bar */}
+        <div className="drawer-nav">
+          <button
+            type="button"
+            className="drawer-back-btn"
+            onClick={onClose}
+            aria-label="Back"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <span className="drawer-nav-title">CONTACT</span>
+          <div className="drawer-nav-right">
+            {lead.suggested_route && (
+              <div className="info-tip-wrap">
+                <button
+                  type="button"
+                  className={`info-icon-btn${showRouteTip ? " active" : ""}`}
+                  aria-label="How to reach them"
+                  onClick={() => setShowRouteTip((prev) => !prev)}
+                >
+                  <Info size={15} />
+                </button>
+                {showRouteTip && (
+                  <div className="info-tooltip" role="tooltip">
+                    <div className="info-tooltip-title">How to Reach Them</div>
+                    <div>{lead.suggested_route}</div>
+                  </div>
+                )}
+              </div>
+            )}
             <button
               type="button"
               className={`btn btn-xs ${showFollowup ? "btn-primary" : "btn-secondary"}`}
@@ -165,6 +225,96 @@ export default function LeadDrawer({
         </div>
 
         <div className="drawer-body">
+          {/* Centered Contact / Firm Hero */}
+          <section className="drawer-hero">
+            <div className="drawer-avatar" aria-hidden="true">
+              {getInitials(heroTitle)}
+            </div>
+            <h2 className="drawer-hero-name">{heroTitle}</h2>
+            {heroSubtitle && <p className="drawer-hero-sub">{heroSubtitle}</p>}
+            <div className="drawer-hero-pills">
+              <span className="badge badge-neutral">{lead.record_id}</span>
+              <span className={`badge ${verClass}`}>
+                {lead.verification_status || "Unknown"}
+              </span>
+              {(lead.city || lead.country) && (
+                <span className="badge badge-outline">
+                  {[lead.city, lead.country].filter(Boolean).join(", ")}
+                </span>
+              )}
+            </div>
+
+            {/* Circular Quick Actions */}
+            <div className="quick-actions-row">
+              {phoneOk ? (
+                <a className="quick-action-item" href={`tel:${lead.public_phone}`}>
+                  <span className="quick-action-circle"><Phone size={17} /></span>
+                  <span className="quick-action-label">Call</span>
+                </a>
+              ) : (
+                <span className="quick-action-item disabled">
+                  <span className="quick-action-circle"><Phone size={17} /></span>
+                  <span className="quick-action-label">Call</span>
+                </span>
+              )}
+
+              {emailOk ? (
+                <a className="quick-action-item" href={`mailto:${lead.official_email}`}>
+                  <span className="quick-action-circle"><Mail size={17} /></span>
+                  <span className="quick-action-label">Email</span>
+                </a>
+              ) : (
+                <span className="quick-action-item disabled">
+                  <span className="quick-action-circle"><Mail size={17} /></span>
+                  <span className="quick-action-label">Email</span>
+                </span>
+              )}
+
+              {contactPageUrl ? (
+                <a
+                  className="quick-action-item"
+                  href={contactPageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="quick-action-circle"><ExternalLink size={17} /></span>
+                  <span className="quick-action-label">Contact</span>
+                </a>
+              ) : (
+                <span className="quick-action-item disabled">
+                  <span className="quick-action-circle"><ExternalLink size={17} /></span>
+                  <span className="quick-action-label">Contact</span>
+                </span>
+              )}
+
+              {websiteOk ? (
+                <a
+                  className="quick-action-item"
+                  href={lead.official_website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="quick-action-circle"><Globe size={17} /></span>
+                  <span className="quick-action-label">Website</span>
+                </a>
+              ) : (
+                <span className="quick-action-item disabled">
+                  <span className="quick-action-circle"><Globe size={17} /></span>
+                  <span className="quick-action-label">Website</span>
+                </span>
+              )}
+
+              <button
+                type="button"
+                className={`quick-action-item${showFollowup ? " active" : ""}`}
+                onClick={() => setShowFollowup((prev) => !prev)}
+              >
+                <span className="quick-action-circle"><Clock size={17} /></span>
+                <span className="quick-action-label">Remind</span>
+              </button>
+            </div>
+          </section>
+
           {/* Mobile 2-Tab Switcher */}
           <div className="mobile-drawer-tabs" role="tablist">
             <button
@@ -289,42 +439,53 @@ export default function LeadDrawer({
             </>
           )}
 
-          {/* Contact Info */}
+          {/* Social & Links */}
           <section className="drawer-section" data-tab-panel="contact">
-            <div className="section-head-row">
-              <h3>Contact Info</h3>
-              {lead.suggested_route && (
-                <div className="info-tip-wrap">
-                  <button
-                    type="button"
-                    className={`info-icon-btn${showRouteTip ? " active" : ""}`}
-                    aria-label="How to reach them"
-                    onClick={() => setShowRouteTip((prev) => !prev)}
-                  >
-                    <Info size={15} />
-                  </button>
-                  {showRouteTip && (
-                    <div className="info-tooltip" role="tooltip">
-                      <div className="info-tooltip-title">How to Reach Them</div>
-                      <div>{lead.suggested_route}</div>
-                    </div>
-                  )}
-                </div>
+            <h3>Social &amp; Links</h3>
+            <div className="social-pills-row">
+              {contactLinkedinOk && (
+                <a className="social-pill" href={lead.contact_linkedin_url} target="_blank" rel="noopener noreferrer">
+                  <Linkedin size={13} />
+                  <span>Contact LinkedIn</span>
+                </a>
+              )}
+              {companyLinkedinOk && (
+                <a className="social-pill" href={lead.company_linkedin_url} target="_blank" rel="noopener noreferrer">
+                  <Linkedin size={13} />
+                  <span>Firm LinkedIn</span>
+                </a>
+              )}
+              {contactPageUrl && (
+                <a className="social-pill" href={contactPageUrl} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink size={13} />
+                  <span>Contact Page</span>
+                </a>
+              )}
+              {websiteOk && (
+                <a className="social-pill" href={lead.official_website} target="_blank" rel="noopener noreferrer">
+                  <Globe size={13} />
+                  <span>Website</span>
+                </a>
+              )}
+              {!contactLinkedinOk && !companyLinkedinOk && !contactPageUrl && !websiteOk && (
+                <span className="social-pill muted">No public links</span>
               )}
             </div>
+          </section>
+
+          {/* Contact Info */}
+          <section className="drawer-section" data-tab-panel="contact">
+            <h3>Contact Details</h3>
             <DetailPairs
               pairs={[
+                ["Firm", lead.company_name],
                 ["Name", lead.contact_person_name],
                 ["Role", lead.designation],
                 ["Priority", lead.contact_priority],
                 ["Email", lead.official_email],
                 ["Email Type", lead.email_type],
-                ["Contact Page", lead.contact_page_url],
-                ["Email Source", lead.email_source_url],
                 ["Phone", lead.public_phone],
-                ["LinkedIn", lead.contact_linkedin_url],
-                ["Website", lead.official_website],
-                ["Firm LinkedIn", lead.company_linkedin_url],
+                ["Email Source", lead.email_source_url],
               ]}
             />
           </section>
@@ -343,7 +504,7 @@ export default function LeadDrawer({
                     <div>
                       <div className="cell-title">{s.contact_person_name || s.record_id}</div>
                       <div className="cell-sub">
-                        {s.designation || ""} • {s.official_email || "No email"}
+                        {s.designation || ""} {s.official_email ? `· ${s.official_email}` : ""}
                       </div>
                     </div>
                     <span className="badge badge-neutral">{shortStatus(s.outreach_status)}</span>
@@ -354,7 +515,7 @@ export default function LeadDrawer({
           )}
 
           {/* Firm Profile */}
-          <section className="drawer-section" data-tab-panel="profile">
+          <section className="drawer-section drawer-summary-card" data-tab-panel="profile">
             <h3>Firm Profile</h3>
             <div className="lead-tags" style={{ marginBottom: 12 }}>
               {getLeadTags(lead).map((tag) => (
@@ -368,6 +529,7 @@ export default function LeadDrawer({
             </div>
             <DetailPairs
               pairs={[
+                ["Category", [lead.primary_category, lead.secondary_category].filter(Boolean).join(" · ")],
                 ["Focus", lead.investment_focus],
                 ["Stage", lead.investment_stage],
                 ["Sectors", lead.preferred_sectors],

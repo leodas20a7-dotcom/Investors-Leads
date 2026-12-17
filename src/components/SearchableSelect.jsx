@@ -54,7 +54,9 @@ export default function SearchableSelect({
     }
 
     updatePosition();
-    setTimeout(() => searchRef.current?.focus(), 0);
+    if (window.innerWidth > 768) {
+      setTimeout(() => searchRef.current?.focus(), 0);
+    }
 
     function handleClickOutside(e) {
       if (
@@ -66,10 +68,17 @@ export default function SearchableSelect({
       setOpen(false);
     }
 
+    function handleScroll(e) {
+      if (menuRef.current?.contains(e.target)) return;
+      setOpen(false);
+    }
+
     window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", handleScroll, true);
     document.addEventListener("mousedown", handleClickOutside);
     return () => {
       window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", handleScroll, true);
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [open]);
