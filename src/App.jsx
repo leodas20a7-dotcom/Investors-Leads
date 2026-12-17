@@ -1,4 +1,14 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ChevronRight,
+  Copy,
+  Download,
+  ExternalLink,
+  LogOut,
+  Phone,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
 import { supabase } from "./lib/supabase";
 import {
   ACTIVE_OUTREACH_STATUSES,
@@ -92,7 +102,7 @@ function filterLeads(rows, filters) {
 
 function FollowupBadge({ lead, today }) {
   const dt = lead.next_follow_up_date;
-  if (!dt) return <span className="cell-sub">—</span>;
+  if (!dt) return <span className="muted-dash">No reminder</span>;
   if (CLOSED_STATUSES.has(lead.outreach_status)) {
     return <span className="badge badge-neutral">{dt}</span>;
   }
@@ -548,10 +558,18 @@ export default function App() {
             className="btn btn-primary"
             onClick={() => setDownloadOpen(true)}
           >
-            Download
+            <Download size={14} />
+            <span>Download</span>
           </button>
-          <button type="button" className="btn btn-ghost" onClick={handleLogout}>
-            Logout
+          <button
+            type="button"
+            className="btn btn-ghost btn-logout"
+            onClick={handleLogout}
+            title="Logout"
+            aria-label="Logout"
+          >
+            <LogOut size={14} />
+            <span className="logout-text">Logout</span>
           </button>
         </div>
       </header>
@@ -646,6 +664,7 @@ export default function App() {
         <section className="filters-panel">
           <div className="filters-top-row">
             <div className="search-box">
+              <Search size={15} className="search-icon" aria-hidden="true" />
               <input
                 type="search"
                 placeholder="Search firm, person, email, city, sector..."
@@ -658,7 +677,11 @@ export default function App() {
               className="btn btn-secondary mobile-only"
               onClick={() => setMobileFiltersOpen((o) => !o)}
             >
-              Filters {activeFilterCount ? `(${activeFilterCount})` : ""}
+              <SlidersHorizontal size={14} />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="filter-count-badge">{activeFilterCount}</span>
+              )}
             </button>
           </div>
 
@@ -827,7 +850,7 @@ export default function App() {
                             </td>
                             <td>
                               <div className="cell-title">
-                                {lead.contact_person_name || "—"}
+                                {lead.contact_person_name || <span className="muted-dash">Organisation contact</span>}
                                 {uniqueFirmsOnly && (firmContactCounts[lead.organisation_id || lead.record_id] || 1) > 1 && (
                                   <span className="badge badge-outline" style={{ marginLeft: 6 }}>
                                     +{firmContactCounts[lead.organisation_id || lead.record_id] - 1} more
@@ -842,8 +865,10 @@ export default function App() {
                                     type="button"
                                     className="copy-btn"
                                     onClick={(e) => copyEmail(lead.official_email, e)}
+                                    title="Copy email"
                                   >
-                                    Copy
+                                    <Copy size={11} />
+                                    <span>Copy</span>
                                   </button>
                                 </div>
                               ) : contactUrl ? (
@@ -854,7 +879,8 @@ export default function App() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                   >
-                                    Contact Page &#8599;
+                                    <span>Contact Page</span>
+                                    <ExternalLink size={12} />
                                   </a>
                                 </div>
                               ) : isUrl(lead.official_website) ? (
@@ -865,7 +891,8 @@ export default function App() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                   >
-                                    Website &#8599;
+                                    <span>Website</span>
+                                    <ExternalLink size={12} />
                                   </a>
                                 </div>
                               ) : (
@@ -888,7 +915,9 @@ export default function App() {
                               )}
                             </td>
                             <td>
-                              <div>{lead.marketing_owner || "—"}</div>
+                              <div>
+                                {lead.marketing_owner || <span className="muted-dash">Unassigned</span>}
+                              </div>
                               <div className="notes-preview" title={lead.marketing_notes || ""}>
                                 {lead.marketing_notes || ""}
                               </div>
@@ -936,7 +965,7 @@ export default function App() {
                               {lead.primary_category || ""} · {loc}
                             </div>
                           </div>
-                          <span className="badge badge-neutral">{lead.record_id}</span>
+                          <ChevronRight size={18} className="lead-card-chevron" aria-hidden="true" />
                         </div>
                         <div className="lead-tags">
                           {leadTags.slice(0, 3).map((tag) => (
@@ -952,7 +981,7 @@ export default function App() {
                           )}
                         </div>
                         <div className="lead-card-contact">
-                          <strong>{lead.contact_person_name || "—"}</strong>
+                          <strong>{lead.contact_person_name || "Organisation contact"}</strong>
                           {lead.designation && <span className="cell-sub"> · {lead.designation}</span>}
                           {uniqueFirmsOnly && (firmContactCounts[lead.organisation_id || lead.record_id] || 1) > 1 && (
                             <span className="badge badge-outline" style={{ marginLeft: 6 }}>
@@ -971,7 +1000,8 @@ export default function App() {
                                 className="copy-btn"
                                 onClick={(e) => copyEmail(lead.official_email, e)}
                               >
-                                Copy
+                                <Copy size={11} />
+                                <span>Copy</span>
                               </button>
                             </>
                           ) : contactUrl ? (
@@ -981,7 +1011,8 @@ export default function App() {
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              Contact Page &#8599;
+                              <span>Contact Page</span>
+                              <ExternalLink size={12} />
                             </a>
                           ) : isUrl(lead.official_website) ? (
                             <a
@@ -990,14 +1021,16 @@ export default function App() {
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              Website &#8599;
+                              <span>Website</span>
+                              <ExternalLink size={12} />
                             </a>
                           ) : (
                             <span className="cell-sub">{lead.email_type || "No public email"}</span>
                           )}
                           {hasPhone && (
                             <a className="tap-link" href={`tel:${lead.public_phone}`}>
-                              Call
+                              <Phone size={12} />
+                              <span>Call</span>
                             </a>
                           )}
                         </div>
@@ -1011,9 +1044,11 @@ export default function App() {
                               placeholder="Status"
                             />
                           </div>
-                          <div>
-                            <FollowupBadge lead={lead} today={today} />
-                          </div>
+                          {lead.next_follow_up_date && (
+                            <div>
+                              <FollowupBadge lead={lead} today={today} />
+                            </div>
+                          )}
                         </div>
                         {(lead.marketing_owner || lead.marketing_notes) && (
                           <div className="lead-card-meta">

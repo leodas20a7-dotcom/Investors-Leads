@@ -541,17 +541,46 @@ body {
 
 .search-box {
   flex: 1 1 240px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  color: var(--text-muted);
+  pointer-events: none;
 }
 
 .search-box input {
   width: 100%;
-  padding: 9px 14px;
+  padding: 9px 14px 9px 36px;
   border: 1px solid var(--border);
   border-radius: 999px;
   font-size: 13px;
   background: var(--surface-alt);
   color: var(--text);
   transition: all 0.15s ease;
+}
+
+.filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.muted-dash {
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 .search-box input:focus {
@@ -671,21 +700,28 @@ tbody td {
 }
 
 .tap-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 12.5px;
   color: var(--primary);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
 }
 .tap-link:hover {
   text-decoration: underline;
 }
 
 .copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   border: 1px solid var(--border);
   background: var(--surface);
-  border-radius: 5px;
-  padding: 1px 6px;
+  border-radius: 999px;
+  padding: 2px 8px;
   font-size: 11px;
+  font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
 }
@@ -1333,37 +1369,51 @@ tbody td {
     gap: 6px;
   }
   .topbar-actions .btn {
-    padding: 6px 9px;
+    padding: 6px 10px;
     font-size: 12px;
     white-space: nowrap;
   }
+  .logout-text {
+    display: none;
+  }
+  .btn-logout {
+    padding: 6px 8px !important;
+  }
   .container { padding: 10px 12px 32px; }
   .kpi-grid {
-    display: flex;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    margin-bottom: 10px;
-    padding-bottom: 2px;
-    scrollbar-width: none;
+    margin-bottom: 12px;
   }
-  .kpi-grid::-webkit-scrollbar { display: none; }
+  .kpi-card:first-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+  }
+  .kpi-card:first-child .kpi-value {
+    font-size: 20px;
+  }
+  .kpi-card:first-child .kpi-sub {
+    display: inline;
+    font-size: 12px;
+  }
   .kpi-card {
-    flex: 0 0 auto;
-    min-width: 96px;
-    padding: 8px 11px;
+    padding: 10px 12px;
     gap: 2px;
   }
-  .kpi-label { font-size: 10.5px; }
-  .kpi-value { font-size: 18px; }
+  .kpi-label { font-size: 11px; }
+  .kpi-value { font-size: 20px; }
   .kpi-sub { display: none; }
   .status-bar { display: none; }
   .filters-panel {
     padding: 10px 12px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
   .results-meta {
-    margin-top: 6px;
+    margin-top: 8px;
     font-size: 12px;
   }
   .mobile-only { display: inline-flex; }
@@ -1385,26 +1435,39 @@ tbody td {
     width: 100%;
   }
   .desktop-only-table { display: none; }
+  .table-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
   .mobile-cards {
     display: flex;
     flex-direction: column;
+    gap: 10px;
   }
   .lead-card {
-    padding: 12px 14px;
-    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     cursor: pointer;
   }
-  .lead-card:last-child { border-bottom: none; }
   .lead-card-top {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     gap: 8px;
   }
-  .lead-card-top .badge { display: none; }
+  .lead-card-chevron {
+    color: var(--text-muted);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
   .lead-card-meta { font-size: 12px; color: var(--text-muted); }
   .lead-card-contact { font-size: 13px; }
   .lead-card-actions {
@@ -1413,13 +1476,18 @@ tbody td {
     justify-content: space-between;
     gap: 8px;
     flex-wrap: wrap;
-    padding-top: 2px;
+    padding-top: 4px;
+    border-top: 1px solid var(--surface-alt);
   }
   .lead-card-links {
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
     align-items: center;
+  }
+  .group-header-card {
+    border-radius: 10px;
+    border: 1px solid #c7d2fe;
   }
   .pagination-bar {
     padding: 10px 12px;
