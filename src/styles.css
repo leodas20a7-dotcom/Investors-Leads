@@ -808,6 +808,7 @@ tbody td {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   position: sticky;
@@ -833,10 +834,15 @@ tbody td {
 }
 
 .drawer-nav-title {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
 }
 
 .drawer-nav-right {

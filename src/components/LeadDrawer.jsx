@@ -194,7 +194,9 @@ export default function LeadDrawer({
           >
             <ChevronLeft size={20} />
           </button>
-          <span className="drawer-nav-title">CONTACT</span>
+          <span className="drawer-nav-title" title={lead.company_name || ""}>
+            {lead.company_name || "CONTACT"}
+          </span>
           <div className="drawer-nav-right">
             {lead.suggested_route && (
               <div className="info-tip-wrap">
